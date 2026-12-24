@@ -1,6 +1,6 @@
 """Génère le modèle 3D de la moto (Resources/moto.json + moto.bin), sans dépendance.
 Repère en mètres : x vers l'avant, y vers le haut, z vers la droite du pilote."""
-import json, math, os, struct, sys
+import json, math, os, struct, sys, zlib
 from math import sin, cos, pi, sqrt, hypot, atan2
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -199,9 +199,15 @@ GROUPS = {  # pivot, déplacement en vue éclatée
     "reservoir": ((0, 0, 0), (.02, .38, 0)), "ecopeD": ((0, 0, 0), (.06, .10, .34)),
     "ecopeG": ((0, 0, 0), (.06, .10, -.34)), "selle": ((0, 0, 0), (-.14, .34, 0)),
     "arriere": ((0, 0, 0), (-.30, .16, 0)), "bras": ((0, 0, 0), (-.20, 0, 0)),
+    "bequille": ((.020, .262, -.135), (0, -.02, -.22)),
 }
+# Béquille repliée : rotation qui amène la jambe de sa position sortie vers l'arrière, le long du cadre.
+FOLD = {"bequille": ((-.072, -.238, -.095), (-.265, .012, -.030))}
+def quat(a, b):
+    a, b = norm(a), norm(b); c = cross(a, b); w = 1+dot(a, b); l = sqrt(dot(c, c)+w*w)
+    return [round(q/l, 6) for q in (*c, w)]
 
-exec(open(os.path.join(HERE, "z900.py"), encoding="utf-8").read())
+for name in ("z900.py", "details.py"): exec(open(os.path.join(HERE, name), encoding="utf-8").read())
 
 # ---------- normales et écriture ----------
 def finish(mesh, crease):
@@ -239,8 +245,9 @@ def main():
         ioff = len(blob); blob += struct.pack("<%dI" % len(I), *I)
         parts.append(dict(group=g, material=mat, vertexOffset=off, vertexCount=len(V), indexOffset=ioff, indexCount=len(I)))
         tris += len(I)//3
-    doc = dict(groups=[dict(name=k, pivot=v[0], explode=v[1]) for k, v in GROUPS.items()], materials=MATERIALS, parts=parts)
+    doc = dict(groups=[dict(name=k, pivot=v[0], explode=v[1], **({"fold": quat(*FOLD[k])} if k in FOLD else {})) for k, v in GROUPS.items()], materials=MATERIALS, parts=parts)
     json.dump(doc, open(os.path.join(OUT, "moto.json"), "w"), indent=1)
-    open(os.path.join(OUT, "moto.bin"), "wb").write(blob)
+    z = zlib.compressobj(9, zlib.DEFLATED, -15)  # deflate brut, lu tel quel par NSData.decompressed(using: .zlib)
+    open(os.path.join(OUT, "moto.bin"), "wb").write(z.compress(bytes(blob))+z.flush())
     print(len(parts), "pièces,", tris, "triangles,", len(blob)//1024, "Ko")
 main()

@@ -11,14 +11,16 @@ xcrun simctl launch "$DEV" $ID -apercu YES; sleep 4; xcrun simctl terminate "$DE
 python3 Outils/demo.py "$(xcrun simctl get_app_container "$DEV" $ID data)/Documents"
 shot() { xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$1.jpg"; }
 go() { n=$1; w=$2; shift 2; xcrun simctl launch --terminate-running-process "$DEV" $ID -apercu YES "$@"; sleep "$w"; shot "$n"; }
-xcrun simctl launch "$DEV" $ID -apercu YES
-for i in 1 2 3 4 5 6 7 8; do shot intro-$i; done
-go rouler 14 -sansIntro YES -onglet 0
-go sorties 5 -sansIntro YES -onglet 1
-go entretien 5 -sansIntro YES -onglet 2
-go essence 6 -sansIntro YES -onglet 3
-go moto 14 -sansIntro YES -onglet 4
-go garage 16 -sansIntro YES -onglet 4 -garage YES
-go eclate 16 -sansIntro YES -onglet 4 -garage YES -scene eclate
-go roule 16 -sansIntro YES -onglet 4 -garage YES -scene roule
+# La moto d'abord : le simulateur est lent, et ce qui est pris est gardé même si la suite est coupée.
+go moto 25 -sansIntro YES -onglet 4
+sleep 20; shot moto-2
+go garage 40 -sansIntro YES -onglet 4 -garage YES
+go eclate 25 -sansIntro YES -onglet 4 -garage YES -scene eclate
+go gauche 25 -sansIntro YES -onglet 4 -garage YES -scene gauche
+go roule 25 -sansIntro YES -onglet 4 -garage YES -scene roule
+go rouler 25 -sansIntro YES -onglet 0
+go sorties 12 -sansIntro YES -onglet 1
+go entretien 12 -sansIntro YES -onglet 2
+go essence 12 -sansIntro YES -onglet 3
+go intro-1 3; shot intro-2; shot intro-3
 ls ~/Library/Logs/DiagnosticReports/ | grep -i routez && cp ~/Library/Logs/DiagnosticReports/RouteZ* "$OUT/" || true
