@@ -369,12 +369,21 @@
   },
   "clignotant": {
    "color": [
-    0.75,
-    0.32,
-    0.04
+    0.62,
+    0.4,
+    0.22
    ],
-   "metal": 0,
-   "rough": 0.3
+   "metal": 0.1,
+   "rough": 0.2
+  },
+  "optique": {
+   "color": [
+    0.3,
+    0.32,
+    0.35
+   ],
+   "metal": 0.9,
+   "rough": 0.18
   }
  },
  "parts": [
@@ -478,377 +487,393 @@
    "group": "bras",
    "material": "carter",
    "vertexOffset": 2327488,
-   "vertexCount": 798,
-   "indexOffset": 2353024,
+   "vertexCount": 778,
+   "indexOffset": 2352384,
    "indexCount": 1992
   },
   {
    "group": "bras",
    "material": "acier",
-   "vertexOffset": 2360992,
-   "vertexCount": 13766,
-   "indexOffset": 2801504,
+   "vertexOffset": 2360352,
+   "vertexCount": 11390,
+   "indexOffset": 2724832,
    "indexCount": 22824
   },
   {
    "group": "bras",
    "material": "chrome",
-   "vertexOffset": 2892800,
+   "vertexOffset": 2816128,
    "vertexCount": 248,
-   "indexOffset": 2900736,
+   "indexOffset": 2824064,
    "indexCount": 432
   },
   {
    "group": "bras",
    "material": "plastique",
-   "vertexOffset": 2902464,
-   "vertexCount": 2978,
-   "indexOffset": 2997760,
+   "vertexOffset": 2825792,
+   "vertexCount": 2950,
+   "indexOffset": 2920192,
    "indexCount": 8016
   },
   {
    "group": "cadre",
    "material": "vert",
-   "vertexOffset": 3029824,
-   "vertexCount": 3804,
-   "indexOffset": 3151552,
-   "indexCount": 18816
+   "vertexOffset": 2952256,
+   "vertexCount": 3702,
+   "indexOffset": 3070720,
+   "indexCount": 16632
   },
   {
    "group": "cadre",
    "material": "carter",
-   "vertexOffset": 3226816,
-   "vertexCount": 1318,
-   "indexOffset": 3268992,
+   "vertexOffset": 3137248,
+   "vertexCount": 1297,
+   "indexOffset": 3178752,
    "indexCount": 3660
   },
   {
    "group": "cadre",
    "material": "acier",
-   "vertexOffset": 3283632,
+   "vertexOffset": 3193392,
    "vertexCount": 1400,
-   "indexOffset": 3328432,
+   "indexOffset": 3238192,
    "indexCount": 2844
   },
   {
    "group": "cadre",
    "material": "chrome",
-   "vertexOffset": 3339808,
-   "vertexCount": 224,
-   "indexOffset": 3346976,
+   "vertexOffset": 3249568,
+   "vertexCount": 202,
+   "indexOffset": 3256032,
    "indexCount": 480
   },
   {
    "group": "cadre",
    "material": "plastique",
-   "vertexOffset": 3348896,
-   "vertexCount": 220,
-   "indexOffset": 3355936,
+   "vertexOffset": 3257952,
+   "vertexCount": 206,
+   "indexOffset": 3264544,
    "indexCount": 432
   },
   {
    "group": "moteur",
    "material": "moteur",
-   "vertexOffset": 3357664,
-   "vertexCount": 248,
-   "indexOffset": 3365600,
-   "indexCount": 408
+   "vertexOffset": 3266272,
+   "vertexCount": 1816,
+   "indexOffset": 3324384,
+   "indexCount": 4632
   },
   {
    "group": "moteur",
    "material": "carter",
-   "vertexOffset": 3367232,
-   "vertexCount": 3800,
-   "indexOffset": 3488832,
-   "indexCount": 9696
+   "vertexOffset": 3342912,
+   "vertexCount": 4518,
+   "indexOffset": 3487488,
+   "indexCount": 12096
   },
   {
    "group": "moteur",
    "material": "acier",
-   "vertexOffset": 3527616,
-   "vertexCount": 5742,
-   "indexOffset": 3711360,
-   "indexCount": 10656
+   "vertexOffset": 3535872,
+   "vertexCount": 6238,
+   "indexOffset": 3735488,
+   "indexCount": 11520
   },
   {
    "group": "moteur",
    "material": "plastique",
-   "vertexOffset": 3753984,
-   "vertexCount": 3468,
-   "indexOffset": 3864960,
-   "indexCount": 14664
+   "vertexOffset": 3781568,
+   "vertexCount": 5620,
+   "indexOffset": 3961408,
+   "indexCount": 21408
   },
   {
    "group": "moteur",
    "material": "liseret",
-   "vertexOffset": 3923616,
+   "vertexOffset": 4047040,
    "vertexCount": 52,
-   "indexOffset": 3925280,
+   "indexOffset": 4048704,
    "indexCount": 108
   },
   {
    "group": "moteur",
    "material": "radiateur",
-   "vertexOffset": 3925712,
+   "vertexOffset": 4049136,
    "vertexCount": 62,
-   "indexOffset": 3927696,
+   "indexOffset": 4051120,
    "indexCount": 96
   },
   {
    "group": "moteur",
    "material": "gris",
-   "vertexOffset": 3928080,
-   "vertexCount": 1184,
-   "indexOffset": 3965968,
-   "indexCount": 5400
+   "vertexOffset": 4051504,
+   "vertexCount": 1018,
+   "indexOffset": 4084080,
+   "indexCount": 4104
   },
   {
    "group": "echappement",
    "material": "titane",
-   "vertexOffset": 3987568,
+   "vertexOffset": 4100496,
    "vertexCount": 5344,
-   "indexOffset": 4158576,
+   "indexOffset": 4271504,
    "indexCount": 27528
   },
   {
    "group": "echappement",
    "material": "acier",
-   "vertexOffset": 4268688,
+   "vertexOffset": 4381616,
    "vertexCount": 414,
-   "indexOffset": 4281936,
+   "indexOffset": 4394864,
    "indexCount": 816
   },
   {
    "group": "echappement",
    "material": "carbone",
-   "vertexOffset": 4285200,
+   "vertexOffset": 4398128,
    "vertexCount": 584,
-   "indexOffset": 4303888,
+   "indexOffset": 4416816,
    "indexCount": 1344
   },
   {
    "group": "echappement",
    "material": "plastique",
-   "vertexOffset": 4309264,
+   "vertexOffset": 4422192,
    "vertexCount": 172,
-   "indexOffset": 4314768,
+   "indexOffset": 4427696,
    "indexCount": 288
   },
   {
    "group": "echappement",
    "material": "etiquette",
-   "vertexOffset": 4315920,
+   "vertexOffset": 4428848,
    "vertexCount": 4,
-   "indexOffset": 4316048,
+   "indexOffset": 4428976,
    "indexCount": 6
   },
   {
    "group": "echappement",
    "material": "carter",
-   "vertexOffset": 4316072,
+   "vertexOffset": 4429000,
    "vertexCount": 52,
-   "indexOffset": 4317736,
+   "indexOffset": 4430664,
    "indexCount": 96
   },
   {
    "group": "reservoir",
    "material": "reservoir",
-   "vertexOffset": 4318120,
-   "vertexCount": 2243,
-   "indexOffset": 4389896,
-   "indexCount": 12384
+   "vertexOffset": 4431048,
+   "vertexCount": 14011,
+   "indexOffset": 4879400,
+   "indexCount": 75936
   },
   {
    "group": "reservoir",
    "material": "noir",
-   "vertexOffset": 4439432,
+   "vertexOffset": 5183144,
    "vertexCount": 468,
-   "indexOffset": 4454408,
+   "indexOffset": 5198120,
    "indexCount": 1152
   },
   {
    "group": "reservoir",
    "material": "acier",
-   "vertexOffset": 4459016,
+   "vertexOffset": 5202728,
    "vertexCount": 468,
-   "indexOffset": 4473992,
+   "indexOffset": 5217704,
    "indexCount": 1152
   },
   {
    "group": "ecopeD",
    "material": "carenage",
-   "vertexOffset": 4478600,
-   "vertexCount": 1196,
-   "indexOffset": 4516872,
-   "indexCount": 5400
+   "vertexOffset": 5222312,
+   "vertexCount": 1700,
+   "indexOffset": 5276712,
+   "indexCount": 7800
   },
   {
    "group": "ecopeD",
    "material": "gris",
-   "vertexOffset": 4538472,
-   "vertexCount": 422,
-   "indexOffset": 4551976,
-   "indexCount": 1836
+   "vertexOffset": 5307912,
+   "vertexCount": 865,
+   "indexOffset": 5335592,
+   "indexCount": 3900
   },
   {
    "group": "ecopeD",
    "material": "plastique",
-   "vertexOffset": 4559320,
-   "vertexCount": 236,
-   "indexOffset": 4566872,
-   "indexCount": 972
+   "vertexOffset": 5351192,
+   "vertexCount": 150,
+   "indexOffset": 5355992,
+   "indexCount": 396
   },
   {
    "group": "ecopeG",
    "material": "carenage",
-   "vertexOffset": 4570760,
-   "vertexCount": 1196,
-   "indexOffset": 4609032,
-   "indexCount": 5400
+   "vertexOffset": 5357576,
+   "vertexCount": 1700,
+   "indexOffset": 5411976,
+   "indexCount": 7800
   },
   {
    "group": "ecopeG",
    "material": "gris",
-   "vertexOffset": 4630632,
-   "vertexCount": 422,
-   "indexOffset": 4644136,
-   "indexCount": 1836
+   "vertexOffset": 5443176,
+   "vertexCount": 865,
+   "indexOffset": 5470856,
+   "indexCount": 3900
   },
   {
    "group": "ecopeG",
    "material": "plastique",
-   "vertexOffset": 4651480,
-   "vertexCount": 236,
-   "indexOffset": 4659032,
-   "indexCount": 972
+   "vertexOffset": 5486456,
+   "vertexCount": 150,
+   "indexOffset": 5491256,
+   "indexCount": 396
   },
   {
    "group": "selle",
    "material": "selle",
-   "vertexOffset": 4662920,
+   "vertexOffset": 5492840,
    "vertexCount": 2318,
-   "indexOffset": 4737096,
+   "indexOffset": 5567016,
    "indexCount": 12096
   },
   {
    "group": "arriere",
    "material": "carenage",
-   "vertexOffset": 4785480,
-   "vertexCount": 1939,
-   "indexOffset": 4847528,
-   "indexCount": 10320
+   "vertexOffset": 5615400,
+   "vertexCount": 2032,
+   "indexOffset": 5680424,
+   "indexCount": 9408
   },
   {
    "group": "arriere",
    "material": "feu",
-   "vertexOffset": 4888808,
+   "vertexOffset": 5718056,
    "vertexCount": 306,
-   "indexOffset": 4898600,
+   "indexOffset": 5727848,
    "indexCount": 1296
   },
   {
    "group": "arriere",
    "material": "plastique",
-   "vertexOffset": 4903784,
-   "vertexCount": 414,
-   "indexOffset": 4917032,
-   "indexCount": 816
+   "vertexOffset": 5733032,
+   "vertexCount": 610,
+   "indexOffset": 5752552,
+   "indexCount": 1200
   },
   {
    "group": "arriere",
    "material": "clignotant",
-   "vertexOffset": 4920296,
-   "vertexCount": 300,
-   "indexOffset": 4929896,
-   "indexCount": 1176
+   "vertexOffset": 5757352,
+   "vertexCount": 298,
+   "indexOffset": 5766888,
+   "indexCount": 576
   },
   {
    "group": "fourche",
    "material": "chrome",
-   "vertexOffset": 4934600,
+   "vertexOffset": 5769192,
    "vertexCount": 452,
-   "indexOffset": 4949064,
+   "indexOffset": 5783656,
    "indexCount": 1008
   },
   {
    "group": "fourche",
    "material": "fourreau",
-   "vertexOffset": 4953096,
+   "vertexOffset": 5787688,
    "vertexCount": 268,
-   "indexOffset": 4961672,
+   "indexOffset": 5796264,
    "indexCount": 768
   },
   {
    "group": "fourche",
    "material": "carter",
-   "vertexOffset": 4964744,
-   "vertexCount": 4096,
-   "indexOffset": 5095816,
-   "indexCount": 15744
+   "vertexOffset": 5799336,
+   "vertexCount": 3340,
+   "indexOffset": 5906216,
+   "indexCount": 11976
   },
   {
    "group": "fourche",
    "material": "plastique",
-   "vertexOffset": 5158792,
-   "vertexCount": 1736,
-   "indexOffset": 5214344,
-   "indexCount": 4152
+   "vertexOffset": 5954120,
+   "vertexCount": 2718,
+   "indexOffset": 6041096,
+   "indexCount": 7008
   },
   {
    "group": "fourche",
    "material": "acier",
-   "vertexOffset": 5230952,
-   "vertexCount": 496,
-   "indexOffset": 5246824,
-   "indexCount": 864
+   "vertexOffset": 6069128,
+   "vertexCount": 1694,
+   "indexOffset": 6123336,
+   "indexCount": 5304
   },
   {
    "group": "fourche",
    "material": "noir",
-   "vertexOffset": 5250280,
-   "vertexCount": 2899,
-   "indexOffset": 5343048,
-   "indexCount": 12516
+   "vertexOffset": 6144552,
+   "vertexCount": 4282,
+   "indexOffset": 6281576,
+   "indexCount": 18408
   },
   {
    "group": "fourche",
    "material": "miroir",
-   "vertexOffset": 5393112,
-   "vertexCount": 60,
-   "indexOffset": 5395032,
-   "indexCount": 168
+   "vertexOffset": 6355208,
+   "vertexCount": 152,
+   "indexOffset": 6360072,
+   "indexCount": 288
   },
   {
    "group": "fourche",
    "material": "ecran",
-   "vertexOffset": 5395704,
-   "vertexCount": 6,
-   "indexOffset": 5395896,
-   "indexCount": 6
+   "vertexOffset": 6361224,
+   "vertexCount": 62,
+   "indexOffset": 6363208,
+   "indexCount": 96
+  },
+  {
+   "group": "fourche",
+   "material": "gris",
+   "vertexOffset": 6363592,
+   "vertexCount": 1950,
+   "indexOffset": 6425992,
+   "indexCount": 7392
+  },
+  {
+   "group": "fourche",
+   "material": "optique",
+   "vertexOffset": 6455560,
+   "vertexCount": 540,
+   "indexOffset": 6472840,
+   "indexCount": 1728
   },
   {
    "group": "fourche",
    "material": "phare",
-   "vertexOffset": 5395920,
-   "vertexCount": 606,
-   "indexOffset": 5415312,
-   "indexCount": 2736
+   "vertexOffset": 6479752,
+   "vertexCount": 1092,
+   "indexOffset": 6514696,
+   "indexCount": 2760
   },
   {
    "group": "fourche",
-   "material": "vert",
-   "vertexOffset": 5426256,
-   "vertexCount": 834,
-   "indexOffset": 5452944,
-   "indexCount": 3672
+   "material": "liseret",
+   "vertexOffset": 6525736,
+   "vertexCount": 952,
+   "indexOffset": 6556200,
+   "indexCount": 3888
   },
   {
    "group": "fourche",
    "material": "clignotant",
-   "vertexOffset": 5467632,
-   "vertexCount": 314,
-   "indexOffset": 5477680,
-   "indexCount": 1176
+   "vertexOffset": 6571752,
+   "vertexCount": 136,
+   "indexOffset": 6576104,
+   "indexCount": 288
   }
  ]
 }
