@@ -1,0 +1,854 @@
+{
+ "groups": [
+  {
+   "name": "roueAr",
+   "pivot": [
+    -0.7275,
+    0.315,
+    0
+   ],
+   "explode": [
+    -0.42,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "roueAv",
+   "pivot": [
+    0.7275,
+    0.3,
+    0
+   ],
+   "explode": [
+    0.5,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "fourche",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "explode": [
+    0.34,
+    0.1,
+    0
+   ]
+  },
+  {
+   "name": "cadre",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "explode": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "moteur",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "explode": [
+    0.02,
+    -0.02,
+    0
+   ]
+  },
+  {
+   "name": "echappement",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "explode": [
+    0,
+    -0.06,
+    0.42
+   ]
+  },
+  {
+   "name": "reservoir",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "explode": [
+    0.02,
+    0.38,
+    0
+   ]
+  },
+  {
+   "name": "ecopeD",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "explode": [
+    0.06,
+    0.1,
+    0.34
+   ]
+  },
+  {
+   "name": "ecopeG",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "explode": [
+    0.06,
+    0.1,
+    -0.34
+   ]
+  },
+  {
+   "name": "selle",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "explode": [
+    -0.14,
+    0.34,
+    0
+   ]
+  },
+  {
+   "name": "arriere",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "explode": [
+    -0.3,
+    0.16,
+    0
+   ]
+  },
+  {
+   "name": "bras",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "explode": [
+    -0.2,
+    0,
+    0
+   ]
+  }
+ ],
+ "materials": {
+  "reservoir": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metal": 0.55,
+   "rough": 0.3,
+   "texture": "reservoir"
+  },
+  "carenage": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metal": 0.35,
+   "rough": 0.28,
+   "texture": "carenage"
+  },
+  "gris": {
+   "color": [
+    0.36,
+    0.345,
+    0.33
+   ],
+   "metal": 0.85,
+   "rough": 0.34
+  },
+  "noir": {
+   "color": [
+    0.018,
+    0.018,
+    0.02
+   ],
+   "metal": 0.2,
+   "rough": 0.22
+  },
+  "plastique": {
+   "color": [
+    0.028,
+    0.028,
+    0.03
+   ],
+   "metal": 0,
+   "rough": 0.62
+  },
+  "moteur": {
+   "color": [
+    0.045,
+    0.045,
+    0.048
+   ],
+   "metal": 0.55,
+   "rough": 0.42
+  },
+  "carter": {
+   "color": [
+    0.03,
+    0.03,
+    0.033
+   ],
+   "metal": 0.6,
+   "rough": 0.3
+  },
+  "vert": {
+   "color": [
+    0.36,
+    0.58,
+    0.03
+   ],
+   "metal": 0.55,
+   "rough": 0.32
+  },
+  "liseret": {
+   "color": [
+    0.55,
+    0.85,
+    0.02
+   ],
+   "metal": 0,
+   "rough": 0.45,
+   "glow": 0.25
+  },
+  "pneu": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metal": 0,
+   "rough": 0.85,
+   "texture": "pneu"
+  },
+  "acier": {
+   "color": [
+    0.62,
+    0.62,
+    0.63
+   ],
+   "metal": 0.9,
+   "rough": 0.36
+  },
+  "chrome": {
+   "color": [
+    0.82,
+    0.82,
+    0.84
+   ],
+   "metal": 1,
+   "rough": 0.1
+  },
+  "titane": {
+   "color": [
+    0.4,
+    0.32,
+    0.255
+   ],
+   "metal": 1,
+   "rough": 0.33
+  },
+  "carbone": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metal": 0.25,
+   "rough": 0.3,
+   "texture": "carbone"
+  },
+  "etiquette": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metal": 0,
+   "rough": 0.45,
+   "texture": "etiquette"
+  },
+  "fourreau": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metal": 0.2,
+   "rough": 0.3,
+   "texture": "fourreau"
+  },
+  "selle": {
+   "color": [
+    0.022,
+    0.022,
+    0.024
+   ],
+   "metal": 0,
+   "rough": 0.8
+  },
+  "radiateur": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metal": 0.4,
+   "rough": 0.6,
+   "texture": "radiateur"
+  },
+  "miroir": {
+   "color": [
+    0.75,
+    0.8,
+    0.85
+   ],
+   "metal": 1,
+   "rough": 0.04
+  },
+  "phare": {
+   "color": [
+    0.85,
+    0.92,
+    1
+   ],
+   "metal": 0,
+   "rough": 0.15,
+   "glow": 0.9
+  },
+  "feu": {
+   "color": [
+    0.65,
+    0.01,
+    0.01
+   ],
+   "metal": 0,
+   "rough": 0.25,
+   "glow": 0.7
+  },
+  "ecran": {
+   "color": [
+    0.03,
+    0.1,
+    0.06
+   ],
+   "metal": 0,
+   "rough": 0.15,
+   "glow": 0.8
+  },
+  "clignotant": {
+   "color": [
+    0.75,
+    0.32,
+    0.04
+   ],
+   "metal": 0,
+   "rough": 0.3
+  }
+ },
+ "parts": [
+  {
+   "group": "roueAr",
+   "material": "pneu",
+   "vertexOffset": 0,
+   "vertexCount": 4656,
+   "indexOffset": 148992,
+   "indexCount": 25344
+  },
+  {
+   "group": "roueAr",
+   "material": "noir",
+   "vertexOffset": 250368,
+   "vertexCount": 4260,
+   "indexOffset": 386688,
+   "indexCount": 13296
+  },
+  {
+   "group": "roueAr",
+   "material": "liseret",
+   "vertexOffset": 439872,
+   "vertexCount": 1616,
+   "indexOffset": 491584,
+   "indexCount": 4704
+  },
+  {
+   "group": "roueAr",
+   "material": "acier",
+   "vertexOffset": 510400,
+   "vertexCount": 5554,
+   "indexOffset": 688128,
+   "indexCount": 13104
+  },
+  {
+   "group": "roueAr",
+   "material": "plastique",
+   "vertexOffset": 740544,
+   "vertexCount": 5440,
+   "indexOffset": 914624,
+   "indexCount": 11520
+  },
+  {
+   "group": "roueAr",
+   "material": "carter",
+   "vertexOffset": 960704,
+   "vertexCount": 1380,
+   "indexOffset": 1004864,
+   "indexCount": 3120
+  },
+  {
+   "group": "roueAv",
+   "material": "pneu",
+   "vertexOffset": 1017344,
+   "vertexCount": 4656,
+   "indexOffset": 1166336,
+   "indexCount": 25344
+  },
+  {
+   "group": "roueAv",
+   "material": "noir",
+   "vertexOffset": 1267712,
+   "vertexCount": 4520,
+   "indexOffset": 1412352,
+   "indexCount": 13296
+  },
+  {
+   "group": "roueAv",
+   "material": "liseret",
+   "vertexOffset": 1465536,
+   "vertexCount": 1616,
+   "indexOffset": 1517248,
+   "indexCount": 4704
+  },
+  {
+   "group": "roueAv",
+   "material": "acier",
+   "vertexOffset": 1536064,
+   "vertexCount": 6506,
+   "indexOffset": 1744256,
+   "indexCount": 17040
+  },
+  {
+   "group": "roueAv",
+   "material": "plastique",
+   "vertexOffset": 1812416,
+   "vertexCount": 10880,
+   "indexOffset": 2160576,
+   "indexCount": 23040
+  },
+  {
+   "group": "roueAv",
+   "material": "carter",
+   "vertexOffset": 2252736,
+   "vertexCount": 1844,
+   "indexOffset": 2311744,
+   "indexCount": 3936
+  },
+  {
+   "group": "bras",
+   "material": "carter",
+   "vertexOffset": 2327488,
+   "vertexCount": 798,
+   "indexOffset": 2353024,
+   "indexCount": 1992
+  },
+  {
+   "group": "bras",
+   "material": "acier",
+   "vertexOffset": 2360992,
+   "vertexCount": 13766,
+   "indexOffset": 2801504,
+   "indexCount": 22824
+  },
+  {
+   "group": "bras",
+   "material": "chrome",
+   "vertexOffset": 2892800,
+   "vertexCount": 248,
+   "indexOffset": 2900736,
+   "indexCount": 432
+  },
+  {
+   "group": "bras",
+   "material": "plastique",
+   "vertexOffset": 2902464,
+   "vertexCount": 2978,
+   "indexOffset": 2997760,
+   "indexCount": 8016
+  },
+  {
+   "group": "cadre",
+   "material": "vert",
+   "vertexOffset": 3029824,
+   "vertexCount": 3804,
+   "indexOffset": 3151552,
+   "indexCount": 18816
+  },
+  {
+   "group": "cadre",
+   "material": "carter",
+   "vertexOffset": 3226816,
+   "vertexCount": 1318,
+   "indexOffset": 3268992,
+   "indexCount": 3660
+  },
+  {
+   "group": "cadre",
+   "material": "acier",
+   "vertexOffset": 3283632,
+   "vertexCount": 1400,
+   "indexOffset": 3328432,
+   "indexCount": 2844
+  },
+  {
+   "group": "cadre",
+   "material": "chrome",
+   "vertexOffset": 3339808,
+   "vertexCount": 224,
+   "indexOffset": 3346976,
+   "indexCount": 480
+  },
+  {
+   "group": "cadre",
+   "material": "plastique",
+   "vertexOffset": 3348896,
+   "vertexCount": 220,
+   "indexOffset": 3355936,
+   "indexCount": 432
+  },
+  {
+   "group": "moteur",
+   "material": "moteur",
+   "vertexOffset": 3357664,
+   "vertexCount": 248,
+   "indexOffset": 3365600,
+   "indexCount": 408
+  },
+  {
+   "group": "moteur",
+   "material": "carter",
+   "vertexOffset": 3367232,
+   "vertexCount": 3800,
+   "indexOffset": 3488832,
+   "indexCount": 9696
+  },
+  {
+   "group": "moteur",
+   "material": "acier",
+   "vertexOffset": 3527616,
+   "vertexCount": 5742,
+   "indexOffset": 3711360,
+   "indexCount": 10656
+  },
+  {
+   "group": "moteur",
+   "material": "plastique",
+   "vertexOffset": 3753984,
+   "vertexCount": 3468,
+   "indexOffset": 3864960,
+   "indexCount": 14664
+  },
+  {
+   "group": "moteur",
+   "material": "liseret",
+   "vertexOffset": 3923616,
+   "vertexCount": 52,
+   "indexOffset": 3925280,
+   "indexCount": 108
+  },
+  {
+   "group": "moteur",
+   "material": "radiateur",
+   "vertexOffset": 3925712,
+   "vertexCount": 62,
+   "indexOffset": 3927696,
+   "indexCount": 96
+  },
+  {
+   "group": "moteur",
+   "material": "gris",
+   "vertexOffset": 3928080,
+   "vertexCount": 1184,
+   "indexOffset": 3965968,
+   "indexCount": 5400
+  },
+  {
+   "group": "echappement",
+   "material": "titane",
+   "vertexOffset": 3987568,
+   "vertexCount": 5344,
+   "indexOffset": 4158576,
+   "indexCount": 27528
+  },
+  {
+   "group": "echappement",
+   "material": "acier",
+   "vertexOffset": 4268688,
+   "vertexCount": 414,
+   "indexOffset": 4281936,
+   "indexCount": 816
+  },
+  {
+   "group": "echappement",
+   "material": "carbone",
+   "vertexOffset": 4285200,
+   "vertexCount": 584,
+   "indexOffset": 4303888,
+   "indexCount": 1344
+  },
+  {
+   "group": "echappement",
+   "material": "plastique",
+   "vertexOffset": 4309264,
+   "vertexCount": 172,
+   "indexOffset": 4314768,
+   "indexCount": 288
+  },
+  {
+   "group": "echappement",
+   "material": "etiquette",
+   "vertexOffset": 4315920,
+   "vertexCount": 4,
+   "indexOffset": 4316048,
+   "indexCount": 6
+  },
+  {
+   "group": "echappement",
+   "material": "carter",
+   "vertexOffset": 4316072,
+   "vertexCount": 52,
+   "indexOffset": 4317736,
+   "indexCount": 96
+  },
+  {
+   "group": "reservoir",
+   "material": "reservoir",
+   "vertexOffset": 4318120,
+   "vertexCount": 2243,
+   "indexOffset": 4389896,
+   "indexCount": 12384
+  },
+  {
+   "group": "reservoir",
+   "material": "noir",
+   "vertexOffset": 4439432,
+   "vertexCount": 468,
+   "indexOffset": 4454408,
+   "indexCount": 1152
+  },
+  {
+   "group": "reservoir",
+   "material": "acier",
+   "vertexOffset": 4459016,
+   "vertexCount": 468,
+   "indexOffset": 4473992,
+   "indexCount": 1152
+  },
+  {
+   "group": "ecopeD",
+   "material": "carenage",
+   "vertexOffset": 4478600,
+   "vertexCount": 1196,
+   "indexOffset": 4516872,
+   "indexCount": 5400
+  },
+  {
+   "group": "ecopeD",
+   "material": "gris",
+   "vertexOffset": 4538472,
+   "vertexCount": 422,
+   "indexOffset": 4551976,
+   "indexCount": 1836
+  },
+  {
+   "group": "ecopeD",
+   "material": "plastique",
+   "vertexOffset": 4559320,
+   "vertexCount": 236,
+   "indexOffset": 4566872,
+   "indexCount": 972
+  },
+  {
+   "group": "ecopeG",
+   "material": "carenage",
+   "vertexOffset": 4570760,
+   "vertexCount": 1196,
+   "indexOffset": 4609032,
+   "indexCount": 5400
+  },
+  {
+   "group": "ecopeG",
+   "material": "gris",
+   "vertexOffset": 4630632,
+   "vertexCount": 422,
+   "indexOffset": 4644136,
+   "indexCount": 1836
+  },
+  {
+   "group": "ecopeG",
+   "material": "plastique",
+   "vertexOffset": 4651480,
+   "vertexCount": 236,
+   "indexOffset": 4659032,
+   "indexCount": 972
+  },
+  {
+   "group": "selle",
+   "material": "selle",
+   "vertexOffset": 4662920,
+   "vertexCount": 2318,
+   "indexOffset": 4737096,
+   "indexCount": 12096
+  },
+  {
+   "group": "arriere",
+   "material": "carenage",
+   "vertexOffset": 4785480,
+   "vertexCount": 1939,
+   "indexOffset": 4847528,
+   "indexCount": 10320
+  },
+  {
+   "group": "arriere",
+   "material": "feu",
+   "vertexOffset": 4888808,
+   "vertexCount": 306,
+   "indexOffset": 4898600,
+   "indexCount": 1296
+  },
+  {
+   "group": "arriere",
+   "material": "plastique",
+   "vertexOffset": 4903784,
+   "vertexCount": 414,
+   "indexOffset": 4917032,
+   "indexCount": 816
+  },
+  {
+   "group": "arriere",
+   "material": "clignotant",
+   "vertexOffset": 4920296,
+   "vertexCount": 300,
+   "indexOffset": 4929896,
+   "indexCount": 1176
+  },
+  {
+   "group": "fourche",
+   "material": "chrome",
+   "vertexOffset": 4934600,
+   "vertexCount": 452,
+   "indexOffset": 4949064,
+   "indexCount": 1008
+  },
+  {
+   "group": "fourche",
+   "material": "fourreau",
+   "vertexOffset": 4953096,
+   "vertexCount": 268,
+   "indexOffset": 4961672,
+   "indexCount": 768
+  },
+  {
+   "group": "fourche",
+   "material": "carter",
+   "vertexOffset": 4964744,
+   "vertexCount": 4096,
+   "indexOffset": 5095816,
+   "indexCount": 15744
+  },
+  {
+   "group": "fourche",
+   "material": "plastique",
+   "vertexOffset": 5158792,
+   "vertexCount": 1736,
+   "indexOffset": 5214344,
+   "indexCount": 4152
+  },
+  {
+   "group": "fourche",
+   "material": "acier",
+   "vertexOffset": 5230952,
+   "vertexCount": 496,
+   "indexOffset": 5246824,
+   "indexCount": 864
+  },
+  {
+   "group": "fourche",
+   "material": "noir",
+   "vertexOffset": 5250280,
+   "vertexCount": 2899,
+   "indexOffset": 5343048,
+   "indexCount": 12516
+  },
+  {
+   "group": "fourche",
+   "material": "miroir",
+   "vertexOffset": 5393112,
+   "vertexCount": 60,
+   "indexOffset": 5395032,
+   "indexCount": 168
+  },
+  {
+   "group": "fourche",
+   "material": "ecran",
+   "vertexOffset": 5395704,
+   "vertexCount": 6,
+   "indexOffset": 5395896,
+   "indexCount": 6
+  },
+  {
+   "group": "fourche",
+   "material": "phare",
+   "vertexOffset": 5395920,
+   "vertexCount": 606,
+   "indexOffset": 5415312,
+   "indexCount": 2736
+  },
+  {
+   "group": "fourche",
+   "material": "vert",
+   "vertexOffset": 5426256,
+   "vertexCount": 834,
+   "indexOffset": 5452944,
+   "indexCount": 3672
+  },
+  {
+   "group": "fourche",
+   "material": "clignotant",
+   "vertexOffset": 5467632,
+   "vertexCount": 314,
+   "indexOffset": 5477680,
+   "indexCount": 1176
+  }
+ ]
+}
