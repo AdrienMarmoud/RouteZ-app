@@ -1,0 +1,196 @@
+import Foundation
+import Combine
+import CoreLocation
+import UserNotifications
+
+struct Point: Codable {
+    var lat: Double, lon: Double, alt: Double, speed: Double, time: Date
+    var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
+}
+
+struct Ride: Codable, Identifiable {
+    var id = UUID()
+    var name = "Sortie"
+    var start = Date()
+    var end = Date()
+    var meters = 0.0
+    var moving = 0.0
+    var maxSpeed = 0.0
+    var maxLean = 0.0
+    var km: Double { meters / 1000 }
+    var average: Double { moving > 0 ? meters / moving * 3.6 : 0 }
+}
+
+struct Fill: Codable, Identifiable {
+    var id = UUID()
+    var date = Date()
+    var km = 0.0
+    var liters = 0.0
+    var price = 0.0
+    var full = true
+}
+
+struct Service: Codable, Identifiable {
+    var id = UUID()
+    var task = "oil"
+    var date = Date()
+    var km = 0.0
+    var cost = 0.0
+    var note = ""
+}
+
+/// Intervalles 2020-2024 : à comparer au manuel de la moto.
+struct Plan: Identifiable {
+    let id: String, name: String, km: Double, months: Int
+    static let all = [
+        Plan(id: "lube", name: "Graissage de la chaîne", km: 600, months: 0),
+        Plan(id: "slack", name: "Tension de la chaîne", km: 1000, months: 0),
+        Plan(id: "oil", name: "Huile moteur et filtre", km: 12000, months: 12),
+        Plan(id: "check", name: "Révision, points de contrôle", km: 12000, months: 12),
+        Plan(id: "plugs", name: "Bougies", km: 12000, months: 0),
+        Plan(id: "air", name: "Filtre à air", km: 12000, months: 0),
+        Plan(id: "valves", name: "Jeu aux soupapes", km: 24000, months: 0),
+        Plan(id: "fuelfilter", name: "Filtre à essence", km: 24000, months: 0),
+        Plan(id: "brake", name: "Liquide de frein", km: 24000, months: 24),
+        Plan(id: "stem", name: "Roulements de direction", km: 24000, months: 24),
+        Plan(id: "coolant", name: "Liquide de refroidissement", km: 36000, months: 36),
+        Plan(id: "brakehose", name: "Durites de frein", km: 0, months: 48),
+        Plan(id: "fuelhose", name: "Durites d'essence", km: 0, months: 60),
+        Plan(id: "ct", name: "Contrôle technique", km: 0, months: 36),
+    ]
+}
+
+struct Due { var ratio: Double, text: String }
+
+struct Book: Codable {
+    var odometer = 0.0
+    var rides: [Ride] = []
+    var fills: [Fill] = []
+    var services: [Service] = []
+    var parkedLat: Double?
+    var parkedLon: Double?
+    var parkedAt: Date?
+    var riderNotes = ""
+}
+
+final class Store: ObservableObject {
+    @Published var book = Book() { didSet { save() } }
+    @Published var problem: String?
+    static let tank = 17.0
+    private var loaded = false
+
+    static var folder: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
+    static var file: URL { folder.appendingPathComponent("carnet.json") }
+    static func trackFile(_ id: UUID) -> URL { folder.appendingPathComponent("trace-\(id.uuidString).json") }
+
+    init() {
+        if let data = try? Data(contentsOf: Self.file) {
+            do { book = try JSONDecoder().decode(Book.self, from: data) } catch {
+                // On garde le fichier illisible au lieu de l'écraser.
+                try? FileManager.default.moveItem(at: Self.file, to: Self.folder.appendingPathComponent("carnet-illisible-\(Int(Date().timeIntervalSince1970)).json"))
+                problem = "Le carnet n'a pas pu être lu. L'ancien fichier est conservé."
+            }
+        }
+        loaded = true
+    }
+
+    private func save() {
+        guard loaded else { return }
+        do { try JSONEncoder().encode(book).write(to: Self.file, options: .atomic) } catch {
+            problem = "Enregistrement impossible : \(error.localizedDescription)"
+        }
+    }
+
+    func track(_ id: UUID) -> [Point] {
+        guard let data = try? Data(contentsOf: Self.trackFile(id)) else { return [] }
+        return (try? JSONDecoder().decode([Point].self, from: data)) ?? []
+    }
+
+    func add(_ ride: Ride, points: [Point]) -> Bool {
+        do { try JSONEncoder().encode(points).write(to: Self.trackFile(ride.id), options: .atomic) } catch {
+            problem = "La trace n'a pas pu être enregistrée."
+            return false
+        }
+        var b = book
+        b.rides.insert(ride, at: 0)
+        if b.odometer > 0 { b.odometer += ride.km }
+        if let p = points.last { b.parkedLat = p.lat; b.parkedLon = p.lon; b.parkedAt = p.time }
+        book = b
+        remind()
+        return true
+    }
+
+    func delete(_ ride: Ride) {
+        book.rides.removeAll { $0.id == ride.id }
+        try? FileManager.default.removeItem(at: Self.trackFile(ride.id))
+    }
+
+    func restore(from url: URL) {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        do { book = try JSONDecoder().decode(Book.self, from: Data(contentsOf: url)) } catch {
+            problem = "Ce fichier n'est pas une sauvegarde RouteZ."
+        }
+    }
+
+    // MARK: Entretien
+
+    func due(_ plan: Plan) -> Due? {
+        guard let last = book.services.filter({ $0.task == plan.id }).max(by: { $0.date < $1.date }) else { return nil }
+        var ratio = -1.0, texts: [String] = []
+        if plan.km > 0, last.km > 0 {
+            let left = last.km + plan.km - book.odometer
+            ratio = 1 - left / plan.km
+            texts.append(left >= 0 ? "dans \(Int(left)) km" : "dépassé de \(Int(-left)) km")
+        }
+        if plan.months > 0, let date = Calendar.current.date(byAdding: .month, value: plan.months, to: last.date) {
+            ratio = max(ratio, 1 - date.timeIntervalSinceNow / date.timeIntervalSince(last.date))
+            let day = date.formatted(date: .abbreviated, time: .omitted)
+            texts.append(date > Date() ? "avant le \(day)" : "dépassé depuis le \(day)")
+        }
+        return texts.isEmpty ? nil : Due(ratio: ratio, text: texts.joined(separator: " ou "))
+    }
+
+    private func remind() {
+        let late = Plan.all.filter { (due($0)?.ratio ?? 0) >= 0.95 }.map(\.name)
+        guard !late.isEmpty else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Entretien à prévoir"
+        content.body = late.joined(separator: ", ")
+        UNUserNotificationCenter.current().add(UNNotificationRequest(
+            identifier: "entretien", content: content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)))
+    }
+
+    // MARK: Essence
+
+    /// Consommation de plein à plein, en L/100 km.
+    var consumption: Double? {
+        var previous: Double?, liters = 0.0, total = 0.0, distance = 0.0
+        for fill in book.fills.sorted(by: { $0.km < $1.km }) {
+            if previous != nil { liters += fill.liters }
+            guard fill.full else { continue }
+            if let p = previous, fill.km > p { total += liters; distance += fill.km - p }
+            previous = fill.km
+            liters = 0
+        }
+        return distance > 0 ? total / distance * 100 : nil
+    }
+
+    var range: Double? {
+        guard let c = consumption, let last = book.fills.max(by: { $0.km < $1.km }), last.full else { return nil }
+        return max(0, Self.tank / c * 100 - (book.odometer - last.km))
+    }
+
+    // MARK: Export
+
+    func gpx(_ ride: Ride) -> URL? {
+        let iso = ISO8601DateFormatter()
+        let body = track(ride.id).map {
+            "<trkpt lat=\"\($0.lat)\" lon=\"\($0.lon)\"><ele>\($0.alt)</ele><time>\(iso.string(from: $0.time))</time></trkpt>"
+        }.joined(separator: "\n")
+        let text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"RouteZ\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><trkseg>\n\(body)\n</trkseg></trk></gpx>"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("sortie-\(Int(ride.start.timeIntervalSince1970)).gpx")
+        do { try text.write(to: url, atomically: true, encoding: .utf8); return url } catch { return nil }
+    }
+}
