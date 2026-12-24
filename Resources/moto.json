@@ -155,6 +155,25 @@
     0,
     0
    ]
+  },
+  {
+   "name": "bequille",
+   "pivot": [
+    0.02,
+    0.262,
+    -0.135
+   ],
+   "explode": [
+    0,
+    -0.02,
+    -0.22
+   ],
+   "fold": [
+    0.073157,
+    0.203346,
+    -0.56488,
+    0.796373
+   ]
   }
  ],
  "materials": {
@@ -207,21 +226,21 @@
   },
   "moteur": {
    "color": [
-    0.045,
-    0.045,
-    0.048
+    0.085,
+    0.085,
+    0.09
    ],
    "metal": 0.55,
-   "rough": 0.42
+   "rough": 0.46
   },
   "carter": {
    "color": [
-    0.03,
-    0.03,
-    0.033
+    0.05,
+    0.05,
+    0.054
    ],
    "metal": 0.6,
-   "rough": 0.3
+   "rough": 0.32
   },
   "vert": {
    "color": [
@@ -359,13 +378,14 @@
   },
   "ecran": {
    "color": [
-    0.03,
-    0.1,
-    0.06
+    1,
+    1,
+    1
    ],
    "metal": 0,
    "rough": 0.15,
-   "glow": 0.8
+   "glow": 0.9,
+   "texture": "compteur"
   },
   "clignotant": {
    "color": [
@@ -384,6 +404,107 @@
    ],
    "metal": 0.9,
    "rough": 0.18
+  },
+  "caoutchouc": {
+   "color": [
+    0.02,
+    0.02,
+    0.022
+   ],
+   "metal": 0,
+   "rough": 0.72
+  },
+  "creux": {
+   "color": [
+    0.004,
+    0.004,
+    0.005
+   ],
+   "metal": 0,
+   "rough": 0.9
+  },
+  "laiton": {
+   "color": [
+    0.62,
+    0.43,
+    0.16
+   ],
+   "metal": 0.9,
+   "rough": 0.35
+  },
+  "bleu": {
+   "color": [
+    0.03,
+    0.12,
+    0.5
+   ],
+   "metal": 0.85,
+   "rough": 0.28
+  },
+  "rouge": {
+   "color": [
+    0.55,
+    0.012,
+    0.012
+   ],
+   "metal": 0.05,
+   "rough": 0.35
+  },
+  "jaune": {
+   "color": [
+    0.75,
+    0.42,
+    0.02
+   ],
+   "metal": 0,
+   "rough": 0.5
+  },
+  "bocal": {
+   "color": [
+    0.62,
+    0.5,
+    0.26
+   ],
+   "metal": 0.05,
+   "rough": 0.22
+  },
+  "huile": {
+   "color": [
+    0.42,
+    0.2,
+    0.02
+   ],
+   "metal": 0.1,
+   "rough": 0.08
+  },
+  "couture": {
+   "color": [
+    0.3,
+    0.52,
+    0.02
+   ],
+   "metal": 0,
+   "rough": 0.7
+  },
+  "led": {
+   "color": [
+    0.9,
+    0.95,
+    1
+   ],
+   "metal": 0,
+   "rough": 0.3,
+   "glow": 0.6
+  },
+  "plaque": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metal": 0.05,
+   "rough": 0.45,
+   "texture": "plaque"
   }
  },
  "parts": [
@@ -415,465 +536,793 @@
    "group": "roueAr",
    "material": "acier",
    "vertexOffset": 510400,
-   "vertexCount": 5554,
-   "indexOffset": 688128,
-   "indexCount": 13104
+   "vertexCount": 9846,
+   "indexOffset": 825472,
+   "indexCount": 21864
   },
   {
    "group": "roueAr",
    "material": "plastique",
-   "vertexOffset": 740544,
+   "vertexOffset": 912928,
    "vertexCount": 5440,
-   "indexOffset": 914624,
+   "indexOffset": 1087008,
    "indexCount": 11520
   },
   {
    "group": "roueAr",
    "material": "carter",
-   "vertexOffset": 960704,
+   "vertexOffset": 1133088,
    "vertexCount": 1380,
-   "indexOffset": 1004864,
+   "indexOffset": 1177248,
    "indexCount": 3120
   },
   {
    "group": "roueAv",
    "material": "pneu",
-   "vertexOffset": 1017344,
+   "vertexOffset": 1189728,
    "vertexCount": 4656,
-   "indexOffset": 1166336,
+   "indexOffset": 1338720,
    "indexCount": 25344
   },
   {
    "group": "roueAv",
    "material": "noir",
-   "vertexOffset": 1267712,
+   "vertexOffset": 1440096,
    "vertexCount": 4520,
-   "indexOffset": 1412352,
+   "indexOffset": 1584736,
    "indexCount": 13296
   },
   {
    "group": "roueAv",
    "material": "liseret",
-   "vertexOffset": 1465536,
+   "vertexOffset": 1637920,
    "vertexCount": 1616,
-   "indexOffset": 1517248,
+   "indexOffset": 1689632,
    "indexCount": 4704
   },
   {
    "group": "roueAv",
    "material": "acier",
-   "vertexOffset": 1536064,
-   "vertexCount": 6506,
-   "indexOffset": 1744256,
-   "indexCount": 17040
+   "vertexOffset": 1708448,
+   "vertexCount": 9322,
+   "indexOffset": 2006752,
+   "indexCount": 22704
   },
   {
    "group": "roueAv",
    "material": "plastique",
-   "vertexOffset": 1812416,
+   "vertexOffset": 2097568,
    "vertexCount": 10880,
-   "indexOffset": 2160576,
+   "indexOffset": 2445728,
    "indexCount": 23040
   },
   {
    "group": "roueAv",
    "material": "carter",
-   "vertexOffset": 2252736,
-   "vertexCount": 1844,
-   "indexOffset": 2311744,
-   "indexCount": 3936
+   "vertexOffset": 2537888,
+   "vertexCount": 2648,
+   "indexOffset": 2622624,
+   "indexCount": 5952
   },
   {
    "group": "bras",
    "material": "carter",
-   "vertexOffset": 2327488,
-   "vertexCount": 778,
-   "indexOffset": 2352384,
-   "indexCount": 1992
+   "vertexOffset": 2646432,
+   "vertexCount": 3418,
+   "indexOffset": 2755808,
+   "indexCount": 9624
   },
   {
    "group": "bras",
    "material": "acier",
-   "vertexOffset": 2360352,
-   "vertexCount": 11390,
-   "indexOffset": 2724832,
-   "indexCount": 22824
-  },
-  {
-   "group": "bras",
-   "material": "chrome",
-   "vertexOffset": 2816128,
-   "vertexCount": 248,
-   "indexOffset": 2824064,
-   "indexCount": 432
+   "vertexOffset": 2794304,
+   "vertexCount": 18258,
+   "indexOffset": 3378560,
+   "indexCount": 39276
   },
   {
    "group": "bras",
    "material": "plastique",
-   "vertexOffset": 2825792,
-   "vertexCount": 2950,
-   "indexOffset": 2920192,
-   "indexCount": 8016
+   "vertexOffset": 3535664,
+   "vertexCount": 2854,
+   "indexOffset": 3626992,
+   "indexCount": 7824
   },
   {
    "group": "cadre",
    "material": "vert",
-   "vertexOffset": 2952256,
-   "vertexCount": 3702,
-   "indexOffset": 3070720,
-   "indexCount": 16632
+   "vertexOffset": 3658288,
+   "vertexCount": 7014,
+   "indexOffset": 3882736,
+   "indexCount": 33528
   },
   {
    "group": "cadre",
    "material": "carter",
-   "vertexOffset": 3137248,
-   "vertexCount": 1297,
-   "indexOffset": 3178752,
-   "indexCount": 3660
+   "vertexOffset": 4016848,
+   "vertexCount": 2144,
+   "indexOffset": 4085456,
+   "indexCount": 5076
   },
   {
    "group": "cadre",
    "material": "acier",
-   "vertexOffset": 3193392,
-   "vertexCount": 1400,
-   "indexOffset": 3238192,
-   "indexCount": 2844
-  },
-  {
-   "group": "cadre",
-   "material": "chrome",
-   "vertexOffset": 3249568,
-   "vertexCount": 202,
-   "indexOffset": 3256032,
-   "indexCount": 480
-  },
-  {
-   "group": "cadre",
-   "material": "plastique",
-   "vertexOffset": 3257952,
-   "vertexCount": 206,
-   "indexOffset": 3264544,
-   "indexCount": 432
+   "vertexOffset": 4105760,
+   "vertexCount": 9750,
+   "indexOffset": 4417760,
+   "indexCount": 24168
   },
   {
    "group": "moteur",
    "material": "moteur",
-   "vertexOffset": 3266272,
-   "vertexCount": 1816,
-   "indexOffset": 3324384,
-   "indexCount": 4632
+   "vertexOffset": 4514432,
+   "vertexCount": 4788,
+   "indexOffset": 4667648,
+   "indexCount": 10008
   },
   {
    "group": "moteur",
    "material": "carter",
-   "vertexOffset": 3342912,
-   "vertexCount": 4518,
-   "indexOffset": 3487488,
-   "indexCount": 12096
+   "vertexOffset": 4707680,
+   "vertexCount": 7403,
+   "indexOffset": 4944576,
+   "indexCount": 19944
   },
   {
    "group": "moteur",
    "material": "acier",
-   "vertexOffset": 3535872,
-   "vertexCount": 6238,
-   "indexOffset": 3735488,
-   "indexCount": 11520
+   "vertexOffset": 5024352,
+   "vertexCount": 24950,
+   "indexOffset": 5822752,
+   "indexCount": 63180
   },
   {
    "group": "moteur",
    "material": "plastique",
-   "vertexOffset": 3781568,
-   "vertexCount": 5620,
-   "indexOffset": 3961408,
-   "indexCount": 21408
+   "vertexOffset": 6075472,
+   "vertexCount": 7864,
+   "indexOffset": 6327120,
+   "indexCount": 25992
   },
   {
    "group": "moteur",
    "material": "liseret",
-   "vertexOffset": 4047040,
+   "vertexOffset": 6431088,
    "vertexCount": 52,
-   "indexOffset": 4048704,
+   "indexOffset": 6432752,
    "indexCount": 108
   },
   {
    "group": "moteur",
    "material": "radiateur",
-   "vertexOffset": 4049136,
+   "vertexOffset": 6433184,
    "vertexCount": 62,
-   "indexOffset": 4051120,
+   "indexOffset": 6435168,
    "indexCount": 96
   },
   {
    "group": "moteur",
    "material": "gris",
-   "vertexOffset": 4051504,
+   "vertexOffset": 6435552,
    "vertexCount": 1018,
-   "indexOffset": 4084080,
+   "indexOffset": 6468128,
    "indexCount": 4104
   },
   {
    "group": "echappement",
    "material": "titane",
-   "vertexOffset": 4100496,
-   "vertexCount": 5344,
-   "indexOffset": 4271504,
-   "indexCount": 27528
+   "vertexOffset": 6484544,
+   "vertexCount": 8494,
+   "indexOffset": 6756352,
+   "indexCount": 43656
   },
   {
    "group": "echappement",
    "material": "acier",
-   "vertexOffset": 4381616,
-   "vertexCount": 414,
-   "indexOffset": 4394864,
-   "indexCount": 816
+   "vertexOffset": 6930976,
+   "vertexCount": 5307,
+   "indexOffset": 7100800,
+   "indexCount": 12396
   },
   {
    "group": "echappement",
    "material": "carbone",
-   "vertexOffset": 4398128,
+   "vertexOffset": 7150384,
    "vertexCount": 584,
-   "indexOffset": 4416816,
+   "indexOffset": 7169072,
    "indexCount": 1344
   },
   {
    "group": "echappement",
    "material": "plastique",
-   "vertexOffset": 4422192,
+   "vertexOffset": 7174448,
    "vertexCount": 172,
-   "indexOffset": 4427696,
+   "indexOffset": 7179952,
    "indexCount": 288
   },
   {
    "group": "echappement",
    "material": "etiquette",
-   "vertexOffset": 4428848,
+   "vertexOffset": 7181104,
    "vertexCount": 4,
-   "indexOffset": 4428976,
+   "indexOffset": 7181232,
    "indexCount": 6
   },
   {
    "group": "echappement",
    "material": "carter",
-   "vertexOffset": 4429000,
+   "vertexOffset": 7181256,
    "vertexCount": 52,
-   "indexOffset": 4430664,
+   "indexOffset": 7182920,
    "indexCount": 96
   },
   {
    "group": "reservoir",
    "material": "reservoir",
-   "vertexOffset": 4431048,
+   "vertexOffset": 7183304,
    "vertexCount": 14011,
-   "indexOffset": 4879400,
+   "indexOffset": 7631656,
    "indexCount": 75936
-  },
-  {
-   "group": "reservoir",
-   "material": "noir",
-   "vertexOffset": 5183144,
-   "vertexCount": 468,
-   "indexOffset": 5198120,
-   "indexCount": 1152
-  },
-  {
-   "group": "reservoir",
-   "material": "acier",
-   "vertexOffset": 5202728,
-   "vertexCount": 468,
-   "indexOffset": 5217704,
-   "indexCount": 1152
   },
   {
    "group": "ecopeD",
    "material": "carenage",
-   "vertexOffset": 5222312,
+   "vertexOffset": 7935400,
    "vertexCount": 1700,
-   "indexOffset": 5276712,
+   "indexOffset": 7989800,
    "indexCount": 7800
   },
   {
    "group": "ecopeD",
    "material": "gris",
-   "vertexOffset": 5307912,
+   "vertexOffset": 8021000,
    "vertexCount": 865,
-   "indexOffset": 5335592,
+   "indexOffset": 8048680,
    "indexCount": 3900
   },
   {
    "group": "ecopeD",
    "material": "plastique",
-   "vertexOffset": 5351192,
+   "vertexOffset": 8064280,
    "vertexCount": 150,
-   "indexOffset": 5355992,
+   "indexOffset": 8069080,
    "indexCount": 396
   },
   {
    "group": "ecopeG",
    "material": "carenage",
-   "vertexOffset": 5357576,
+   "vertexOffset": 8070664,
    "vertexCount": 1700,
-   "indexOffset": 5411976,
+   "indexOffset": 8125064,
    "indexCount": 7800
   },
   {
    "group": "ecopeG",
    "material": "gris",
-   "vertexOffset": 5443176,
+   "vertexOffset": 8156264,
    "vertexCount": 865,
-   "indexOffset": 5470856,
+   "indexOffset": 8183944,
    "indexCount": 3900
   },
   {
    "group": "ecopeG",
    "material": "plastique",
-   "vertexOffset": 5486456,
+   "vertexOffset": 8199544,
    "vertexCount": 150,
-   "indexOffset": 5491256,
+   "indexOffset": 8204344,
    "indexCount": 396
   },
   {
    "group": "selle",
    "material": "selle",
-   "vertexOffset": 5492840,
+   "vertexOffset": 8205928,
    "vertexCount": 2318,
-   "indexOffset": 5567016,
+   "indexOffset": 8280104,
    "indexCount": 12096
   },
   {
    "group": "arriere",
    "material": "carenage",
-   "vertexOffset": 5615400,
+   "vertexOffset": 8328488,
    "vertexCount": 2032,
-   "indexOffset": 5680424,
+   "indexOffset": 8393512,
    "indexCount": 9408
   },
   {
    "group": "arriere",
-   "material": "feu",
-   "vertexOffset": 5718056,
-   "vertexCount": 306,
-   "indexOffset": 5727848,
-   "indexCount": 1296
-  },
-  {
-   "group": "arriere",
    "material": "plastique",
-   "vertexOffset": 5733032,
-   "vertexCount": 610,
-   "indexOffset": 5752552,
-   "indexCount": 1200
+   "vertexOffset": 8431144,
+   "vertexCount": 784,
+   "indexOffset": 8456232,
+   "indexCount": 1488
   },
   {
    "group": "arriere",
    "material": "clignotant",
-   "vertexOffset": 5757352,
+   "vertexOffset": 8462184,
    "vertexCount": 298,
-   "indexOffset": 5766888,
+   "indexOffset": 8471720,
    "indexCount": 576
   },
   {
    "group": "fourche",
    "material": "chrome",
-   "vertexOffset": 5769192,
+   "vertexOffset": 8474024,
    "vertexCount": 452,
-   "indexOffset": 5783656,
+   "indexOffset": 8488488,
    "indexCount": 1008
   },
   {
    "group": "fourche",
    "material": "fourreau",
-   "vertexOffset": 5787688,
+   "vertexOffset": 8492520,
    "vertexCount": 268,
-   "indexOffset": 5796264,
+   "indexOffset": 8501096,
    "indexCount": 768
   },
   {
    "group": "fourche",
    "material": "carter",
-   "vertexOffset": 5799336,
-   "vertexCount": 3340,
-   "indexOffset": 5906216,
-   "indexCount": 11976
-  },
-  {
-   "group": "fourche",
-   "material": "plastique",
-   "vertexOffset": 5954120,
-   "vertexCount": 2718,
-   "indexOffset": 6041096,
-   "indexCount": 7008
-  },
-  {
-   "group": "fourche",
-   "material": "acier",
-   "vertexOffset": 6069128,
-   "vertexCount": 1694,
-   "indexOffset": 6123336,
-   "indexCount": 5304
+   "vertexOffset": 8504168,
+   "vertexCount": 8754,
+   "indexOffset": 8784296,
+   "indexCount": 24516
   },
   {
    "group": "fourche",
    "material": "noir",
-   "vertexOffset": 6144552,
-   "vertexCount": 4282,
-   "indexOffset": 6281576,
-   "indexCount": 18408
+   "vertexOffset": 8882360,
+   "vertexCount": 4682,
+   "indexOffset": 9032184,
+   "indexCount": 19560
   },
   {
    "group": "fourche",
    "material": "miroir",
-   "vertexOffset": 6355208,
+   "vertexOffset": 9110424,
    "vertexCount": 152,
-   "indexOffset": 6360072,
+   "indexOffset": 9115288,
    "indexCount": 288
   },
   {
    "group": "fourche",
-   "material": "ecran",
-   "vertexOffset": 6361224,
-   "vertexCount": 62,
-   "indexOffset": 6363208,
-   "indexCount": 96
+   "material": "plastique",
+   "vertexOffset": 9116440,
+   "vertexCount": 1760,
+   "indexOffset": 9172760,
+   "indexCount": 4164
   },
   {
    "group": "fourche",
    "material": "gris",
-   "vertexOffset": 6363592,
-   "vertexCount": 1950,
-   "indexOffset": 6425992,
-   "indexCount": 7392
+   "vertexOffset": 9189416,
+   "vertexCount": 2046,
+   "indexOffset": 9254888,
+   "indexCount": 7584
   },
   {
    "group": "fourche",
    "material": "optique",
-   "vertexOffset": 6455560,
+   "vertexOffset": 9285224,
    "vertexCount": 540,
-   "indexOffset": 6472840,
+   "indexOffset": 9302504,
    "indexCount": 1728
   },
   {
    "group": "fourche",
    "material": "phare",
-   "vertexOffset": 6479752,
+   "vertexOffset": 9309416,
    "vertexCount": 1092,
-   "indexOffset": 6514696,
+   "indexOffset": 9344360,
    "indexCount": 2760
   },
   {
    "group": "fourche",
    "material": "liseret",
-   "vertexOffset": 6525736,
-   "vertexCount": 952,
-   "indexOffset": 6556200,
-   "indexCount": 3888
+   "vertexOffset": 9355400,
+   "vertexCount": 1136,
+   "indexOffset": 9391752,
+   "indexCount": 4272
   },
   {
    "group": "fourche",
    "material": "clignotant",
-   "vertexOffset": 6571752,
-   "vertexCount": 136,
-   "indexOffset": 6576104,
+   "vertexOffset": 9408840,
+   "vertexCount": 828,
+   "indexOffset": 9435336,
+   "indexCount": 2016
+  },
+  {
+   "group": "fourche",
+   "material": "acier",
+   "vertexOffset": 9443400,
+   "vertexCount": 16256,
+   "indexOffset": 9963592,
+   "indexCount": 41760
+  },
+  {
+   "group": "fourche",
+   "material": "laiton",
+   "vertexOffset": 10130632,
+   "vertexCount": 1122,
+   "indexOffset": 10166536,
+   "indexCount": 2400
+  },
+  {
+   "group": "fourche",
+   "material": "creux",
+   "vertexOffset": 10176136,
+   "vertexCount": 2269,
+   "indexOffset": 10248744,
+   "indexCount": 4224
+  },
+  {
+   "group": "fourche",
+   "material": "caoutchouc",
+   "vertexOffset": 10265640,
+   "vertexCount": 17458,
+   "indexOffset": 10824296,
+   "indexCount": 48672
+  },
+  {
+   "group": "bras",
+   "material": "laiton",
+   "vertexOffset": 11018984,
+   "vertexCount": 436,
+   "indexOffset": 11032936,
+   "indexCount": 912
+  },
+  {
+   "group": "bras",
+   "material": "liseret",
+   "vertexOffset": 11036584,
+   "vertexCount": 104,
+   "indexOffset": 11039912,
+   "indexCount": 192
+  },
+  {
+   "group": "bras",
+   "material": "creux",
+   "vertexOffset": 11040680,
+   "vertexCount": 1912,
+   "indexOffset": 11101864,
+   "indexCount": 3744
+  },
+  {
+   "group": "bras",
+   "material": "caoutchouc",
+   "vertexOffset": 11116840,
+   "vertexCount": 596,
+   "indexOffset": 11135912,
+   "indexCount": 1728
+  },
+  {
+   "group": "roueAr",
+   "material": "creux",
+   "vertexOffset": 11142824,
+   "vertexCount": 1738,
+   "indexOffset": 11198440,
+   "indexCount": 4320
+  },
+  {
+   "group": "fourche",
+   "material": "bleu",
+   "vertexOffset": 11215720,
+   "vertexCount": 306,
+   "indexOffset": 11225512,
+   "indexCount": 600
+  },
+  {
+   "group": "fourche",
+   "material": "ecran",
+   "vertexOffset": 11227912,
+   "vertexCount": 6,
+   "indexOffset": 11228104,
+   "indexCount": 6
+  },
+  {
+   "group": "fourche",
+   "material": "jaune",
+   "vertexOffset": 11228128,
+   "vertexCount": 88,
+   "indexOffset": 11230944,
+   "indexCount": 192
+  },
+  {
+   "group": "fourche",
+   "material": "vert",
+   "vertexOffset": 11231712,
+   "vertexCount": 106,
+   "indexOffset": 11235104,
+   "indexCount": 240
+  },
+  {
+   "group": "fourche",
+   "material": "rouge",
+   "vertexOffset": 11236064,
+   "vertexCount": 94,
+   "indexOffset": 11239072,
+   "indexCount": 192
+  },
+  {
+   "group": "fourche",
+   "material": "bocal",
+   "vertexOffset": 11239840,
+   "vertexCount": 344,
+   "indexOffset": 11250848,
+   "indexCount": 1008
+  },
+  {
+   "group": "reservoir",
+   "material": "carter",
+   "vertexOffset": 11254880,
+   "vertexCount": 633,
+   "indexOffset": 11275136,
+   "indexCount": 1632
+  },
+  {
+   "group": "reservoir",
+   "material": "acier",
+   "vertexOffset": 11281664,
+   "vertexCount": 3478,
+   "indexOffset": 11392960,
+   "indexCount": 8760
+  },
+  {
+   "group": "reservoir",
+   "material": "creux",
+   "vertexOffset": 11428000,
+   "vertexCount": 815,
+   "indexOffset": 11454080,
+   "indexCount": 1488
+  },
+  {
+   "group": "ecopeD",
+   "material": "carter",
+   "vertexOffset": 11460032,
+   "vertexCount": 1630,
+   "indexOffset": 11512192,
+   "indexCount": 4200
+  },
+  {
+   "group": "ecopeD",
+   "material": "creux",
+   "vertexOffset": 11528992,
+   "vertexCount": 588,
+   "indexOffset": 11547808,
+   "indexCount": 1104
+  },
+  {
+   "group": "ecopeG",
+   "material": "carter",
+   "vertexOffset": 11552224,
+   "vertexCount": 1630,
+   "indexOffset": 11604384,
+   "indexCount": 4200
+  },
+  {
+   "group": "ecopeG",
+   "material": "creux",
+   "vertexOffset": 11621184,
+   "vertexCount": 588,
+   "indexOffset": 11640000,
+   "indexCount": 1104
+  },
+  {
+   "group": "arriere",
+   "material": "carter",
+   "vertexOffset": 11644416,
+   "vertexCount": 2378,
+   "indexOffset": 11720512,
+   "indexCount": 7080
+  },
+  {
+   "group": "arriere",
+   "material": "creux",
+   "vertexOffset": 11748832,
+   "vertexCount": 608,
+   "indexOffset": 11768288,
+   "indexCount": 1152
+  },
+  {
+   "group": "selle",
+   "material": "couture",
+   "vertexOffset": 11772896,
+   "vertexCount": 4080,
+   "indexOffset": 11903456,
+   "indexCount": 7200
+  },
+  {
+   "group": "arriere",
+   "material": "noir",
+   "vertexOffset": 11932256,
+   "vertexCount": 345,
+   "indexOffset": 11943296,
+   "indexCount": 1512
+  },
+  {
+   "group": "arriere",
+   "material": "feu",
+   "vertexOffset": 11949344,
+   "vertexCount": 204,
+   "indexOffset": 11955872,
    "indexCount": 288
+  },
+  {
+   "group": "arriere",
+   "material": "plaque",
+   "vertexOffset": 11957024,
+   "vertexCount": 6,
+   "indexOffset": 11957216,
+   "indexCount": 6
+  },
+  {
+   "group": "arriere",
+   "material": "acier",
+   "vertexOffset": 11957240,
+   "vertexCount": 648,
+   "indexOffset": 11977976,
+   "indexCount": 1680
+  },
+  {
+   "group": "arriere",
+   "material": "led",
+   "vertexOffset": 11984696,
+   "vertexCount": 112,
+   "indexOffset": 11988280,
+   "indexCount": 192
+  },
+  {
+   "group": "arriere",
+   "material": "rouge",
+   "vertexOffset": 11989048,
+   "vertexCount": 422,
+   "indexOffset": 12002552,
+   "indexCount": 1008
+  },
+  {
+   "group": "cadre",
+   "material": "gris",
+   "vertexOffset": 12006584,
+   "vertexCount": 2840,
+   "indexOffset": 12097464,
+   "indexCount": 6720
+  },
+  {
+   "group": "cadre",
+   "material": "creux",
+   "vertexOffset": 12124344,
+   "vertexCount": 608,
+   "indexOffset": 12143800,
+   "indexCount": 1152
+  },
+  {
+   "group": "cadre",
+   "material": "carbone",
+   "vertexOffset": 12148408,
+   "vertexCount": 104,
+   "indexOffset": 12151736,
+   "indexCount": 192
+  },
+  {
+   "group": "cadre",
+   "material": "caoutchouc",
+   "vertexOffset": 12152504,
+   "vertexCount": 3076,
+   "indexOffset": 12250936,
+   "indexCount": 6984
+  },
+  {
+   "group": "cadre",
+   "material": "bocal",
+   "vertexOffset": 12278872,
+   "vertexCount": 296,
+   "indexOffset": 12288344,
+   "indexCount": 720
+  },
+  {
+   "group": "cadre",
+   "material": "plastique",
+   "vertexOffset": 12291224,
+   "vertexCount": 298,
+   "indexOffset": 12300760,
+   "indexCount": 612
+  },
+  {
+   "group": "moteur",
+   "material": "creux",
+   "vertexOffset": 12303208,
+   "vertexCount": 4350,
+   "indexOffset": 12442408,
+   "indexCount": 9000
+  },
+  {
+   "group": "echappement",
+   "material": "caoutchouc",
+   "vertexOffset": 12478408,
+   "vertexCount": 260,
+   "indexOffset": 12486728,
+   "indexCount": 720
+  },
+  {
+   "group": "echappement",
+   "material": "creux",
+   "vertexOffset": 12489608,
+   "vertexCount": 456,
+   "indexOffset": 12504200,
+   "indexCount": 864
+  },
+  {
+   "group": "moteur",
+   "material": "chrome",
+   "vertexOffset": 12507656,
+   "vertexCount": 232,
+   "indexOffset": 12515080,
+   "indexCount": 672
+  },
+  {
+   "group": "moteur",
+   "material": "huile",
+   "vertexOffset": 12517768,
+   "vertexCount": 346,
+   "indexOffset": 12528840,
+   "indexCount": 864
+  },
+  {
+   "group": "moteur",
+   "material": "caoutchouc",
+   "vertexOffset": 12532296,
+   "vertexCount": 3027,
+   "indexOffset": 12629160,
+   "indexCount": 9108
+  },
+  {
+   "group": "moteur",
+   "material": "vert",
+   "vertexOffset": 12665592,
+   "vertexCount": 384,
+   "indexOffset": 12677880,
+   "indexCount": 768
+  },
+  {
+   "group": "bras",
+   "material": "chrome",
+   "vertexOffset": 12680952,
+   "vertexCount": 228,
+   "indexOffset": 12688248,
+   "indexCount": 432
+  },
+  {
+   "group": "bras",
+   "material": "bleu",
+   "vertexOffset": 12689976,
+   "vertexCount": 150,
+   "indexOffset": 12694776,
+   "indexCount": 360
+  },
+  {
+   "group": "bequille",
+   "material": "carter",
+   "vertexOffset": 12696216,
+   "vertexCount": 1075,
+   "indexOffset": 12730616,
+   "indexCount": 4008
+  },
+  {
+   "group": "bequille",
+   "material": "acier",
+   "vertexOffset": 12746648,
+   "vertexCount": 2520,
+   "indexOffset": 12827288,
+   "indexCount": 4818
+  },
+  {
+   "group": "bequille",
+   "material": "caoutchouc",
+   "vertexOffset": 12846560,
+   "vertexCount": 94,
+   "indexOffset": 12849568,
+   "indexCount": 192
   }
  ]
 }
