@@ -13,6 +13,7 @@ struct Piece: Identifiable, Equatable {
         case "reservoir": Piece(id: group, name: "Réservoir", facts: "17 litres.", plans: ["fuelfilter", "fuelhose"])
         case "fourche": Piece(id: group, name: "Fourche et direction", facts: "Fourche inversée de 41 mm.", plans: ["stem", "brake"])
         case "cadre": Piece(id: group, name: "Cadre", facts: "Treillis en acier, vert.", plans: ["check"])
+        case "bequille": Piece(id: group, name: "Béquille latérale", facts: "À replier avant de partir. Graisse l'axe et contrôle le ressort.", plans: ["check"])
         case "selle", "arriere": Piece(id: group, name: "Selle et arrière", facts: "Assise à 820 mm d'origine.", plans: ["check"])
         case "ecopeD", "ecopeG": Piece(id: group, name: "Écopes", facts: "Habillage autour du radiateur.", plans: ["coolant"])
         default: nil
@@ -94,8 +95,9 @@ struct Garage: View {
             await moto.load()
             // Uniquement pour les captures automatiques.
             switch UserDefaults.standard.string(forKey: "scene") {
+            case "gauche": moto.idleSpin = false; moto.look(yaw: 2.6, pitch: 0.10)
             case "eclate": moto.idleSpin = false; moto.toggleExploded(); piece = .of("moteur")
-            case "roule": moto.idleSpin = false; moto.look(yaw: 0.9, pitch: 0.12); moto.toggleLights(); moto.toggleRolling()
+            case "roule": moto.idleSpin = false; moto.look(yaw: 2.6, pitch: 0.10); moto.toggleLights(); moto.toggleRolling()
             default: break
             }
         }

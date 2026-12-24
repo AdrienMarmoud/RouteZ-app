@@ -4,12 +4,12 @@ import SceneKit
 /// Charge le modèle fabriqué par Outils/moto.py.
 enum MotoModele {
     private struct Doc: Decodable {
-        struct Group: Decodable { let name: String, pivot: [Float], explode: [Float] }
+        struct Group: Decodable { let name: String, pivot: [Float], explode: [Float], fold: [Float]? }
         struct Material: Decodable { let color: [Double], metal: Double, rough: Double, glow: Double?, texture: String? }
         struct Part: Decodable { let group: String, material: String, vertexOffset: Int, vertexCount: Int, indexOffset: Int, indexCount: Int }
         let groups: [Group], materials: [String: Material], parts: [Part]
     }
-    struct Moto { let root: SCNNode; let explode: [String: SCNVector3]; let pivot: [String: SCNVector3] }
+    struct Moto { let root: SCNNode; let explode: [String: SCNVector3]; let pivot: [String: SCNVector3]; let fold: [String: simd_quatf] }
 
     private static let shared = Task.detached(priority: .userInitiated) { build() }
 
@@ -22,12 +22,13 @@ enum MotoModele {
             copy.materials = [own]
             node.geometry = copy
         }
-        return Moto(root: root, explode: m.explode, pivot: m.pivot)
+        return Moto(root: root, explode: m.explode, pivot: m.pivot, fold: m.fold)
     }
 
     private static func build() -> Moto? {
         guard let j = Bundle.main.url(forResource: "moto", withExtension: "json"), let b = Bundle.main.url(forResource: "moto", withExtension: "bin"),
-              let doc = try? JSONDecoder().decode(Doc.self, from: Data(contentsOf: j)), let bin = try? Data(contentsOf: b) else { return nil }
+              let doc = try? JSONDecoder().decode(Doc.self, from: Data(contentsOf: j)), let packed = try? Data(contentsOf: b),
+              let bin = try? (packed as NSData).decompressed(using: .zlib) as Data else { return nil }
         func srgb(_ v: Double) -> CGFloat { CGFloat(v <= 0.0031308 ? v * 12.92 : 1.055 * pow(v, 1 / 2.4) - 0.055) }
         var mats: [String: SCNMaterial] = [:]
         for (name, m) in doc.materials {
@@ -42,17 +43,18 @@ enum MotoModele {
             } else { s.diffuse.contents = color }
             s.metalness.contents = m.metal
             s.roughness.contents = m.rough
-            if let glow = m.glow { s.emission.contents = color; s.emission.intensity = glow }
+            if let glow = m.glow { s.emission.contents = s.diffuse.contents; s.emission.intensity = glow }
             mats[name] = s
         }
         let root = SCNNode()
-        var groups: [String: SCNNode] = [:], explode: [String: SCNVector3] = [:], pivot: [String: SCNVector3] = [:]
+        var groups: [String: SCNNode] = [:], explode: [String: SCNVector3] = [:], pivot: [String: SCNVector3] = [:], fold: [String: simd_quatf] = [:]
         for g in doc.groups {
             let n = SCNNode()
             n.name = g.name
             n.position = SCNVector3(g.pivot[0], g.pivot[1], g.pivot[2])
             pivot[g.name] = n.position
             explode[g.name] = SCNVector3(g.explode[0], g.explode[1], g.explode[2])
+            if let q = g.fold, q.count == 4 { fold[g.name] = simd_quatf(ix: q[0], iy: q[1], iz: q[2], r: q[3]) }
             groups[g.name] = n
             root.addChildNode(n)
         }
@@ -68,7 +70,7 @@ enum MotoModele {
             if let m = mats[p.material] { g.materials = [m] }
             groups[p.group]?.addChildNode(SCNNode(geometry: g))
         }
-        return Moto(root: root, explode: explode, pivot: pivot)
+        return Moto(root: root, explode: explode, pivot: pivot, fold: fold)
     }
 }
 
@@ -94,6 +96,8 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
     private let bike = SCNNode(), road = SCNNode(), beam = SCNNode()
     private var moto: MotoModele.Moto?
     private var wheels: [(SCNNode, Float)] = []
+    private var stand: (node: SCNNode, folded: simd_quatf)?
+    private var fold: Float = 0  // 0 : béquille sortie, 1 : repliée
     private var last: TimeInterval = 0
     private var touched = Date.distantPast
     private let small: Bool
@@ -107,6 +111,7 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
         cam.fieldOfView = 36
         cam.zNear = 0.05
         cam.wantsHDR = !small
+        cam.wantsExposureAdaptation = false  // sinon le fond noir fait surexposer la moto
         cam.bloomIntensity = 0.5; cam.bloomThreshold = 0.9; cam.bloomBlurRadius = 10
         camera.camera = cam
         scene.rootNode.addChildNode(camera)
@@ -134,8 +139,15 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
         let floor = SCNFloor()
         floor.reflectivity = 0.16; floor.reflectionFalloffEnd = 1.2; floor.reflectionResolutionScaleFactor = 0.5
         let m = SCNMaterial()
-        m.lightingModel = .physicallyBased
-        m.diffuse.contents = UIColor(white: 0.10, alpha: 1); m.roughness.contents = 0.75; m.metalness.contents = 0.1
+        m.lightingModel = .lambert
+        m.diffuse.contents = UIColor(white: 0.17, alpha: 1)
+        // Le sol se fond dans l’arrière-plan au lieu de s’arrêter net à l’horizon.
+        m.shaderModifiers = [.fragment: """
+        #pragma transparent
+        #pragma body
+        float3 sol = (scn_frame.inverseViewTransform * float4(_surface.position, 1.0)).xyz;
+        _output.color *= 1.0 - smoothstep(1.6, 6.5, length(sol.xz));
+        """]
         floor.materials = [m]
         scene.rootNode.addChildNode(SCNNode(geometry: floor))
 
@@ -172,9 +184,10 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
         for (name, r) in [("roueAr", Float(0.315)), ("roueAv", Float(0.300))] {
             if let n = m.root.childNode(withName: name, recursively: false) { wheels.append((n, r)) }
         }
+        if let q = m.fold["bequille"], let n = m.root.childNode(withName: "bequille", recursively: false) { stand = (n, q) }
         bike.addChildNode(m.root)
         applyLights(0)
-        if small || calm { now = (kmh, lean, yaw, pitch, distance) }
+        if small || calm { now = (kmh, lean, yaw, pitch, distance); fold = kmh > 3 ? 1 : 0 }
         ready = true
     }
 
@@ -198,8 +211,7 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
     func toggleRolling() {
         if exploded { toggleExploded() }
         rolling.toggle()
-        kmh = rolling ? (calm ? 0 : 70) : 0
-        if calm { rolling = false }
+        kmh = rolling ? 70 : 0
     }
 
     func toggleLights() { lights.toggle(); applyLights(0.35) }
@@ -229,7 +241,7 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
         pitch = min(1.35, max(0.03, pitch + dy * 0.006))
     }
 
-    func zoom(_ k: Float) { touched = Date(); distance = min(7, max(1.9, distance / k)) }
+    func zoom(_ k: Float) { touched = Date(); distance = min(7, max(1.3, distance / k)) }
 
     /// Groupe touché, mis en valeur par un flash.
     func pick(_ point: CGPoint) -> String? {
@@ -238,7 +250,7 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
               let group = hit.node.parent, let name = group.name else { return nil }
         touched = Date()
         for n in group.childNodes {
-            guard let m = n.geometry?.firstMaterial, m.emission.contents as? UIColor == nil || m.name == nil || !["phare", "feu", "ecran", "liseret"].contains(m.name!) else { continue }
+            guard let m = n.geometry?.firstMaterial, !["phare", "feu", "ecran", "liseret", "led"].contains(m.name ?? "") else { continue }
             m.emission.contents = UIColor(red: 0.70, green: 0.88, blue: 0.12, alpha: 1)
             m.emission.intensity = 0.5
             SCNTransaction.begin()
@@ -265,6 +277,12 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
 
         let v = calm ? 0 : now.kmh / 3.6
         for (n, r) in wheels { n.eulerAngles.z = (n.eulerAngles.z - v * dt / r).truncatingRemainder(dividingBy: 2 * .pi) }
+        // La béquille se replie dès le départ et ne redescend qu’à l’arrêt.
+        if let stand {
+            let up = kmh > 3 || now.kmh > 3
+            fold = calm ? (up ? 1 : 0) : min(1, max(0, fold + (up ? dt : -dt) / 0.55))
+            stand.node.simdOrientation = simd_slerp(simd_quatf(ix: 0, iy: 0, iz: 0, r: 1), stand.folded, fold * fold * (3 - 2 * fold))
+        }
         if !small {
             road.opacity = CGFloat(min(1, v / 8)) * 0.8
             road.position.x = (road.position.x - v * dt).truncatingRemainder(dividingBy: 1.4)
@@ -348,7 +366,7 @@ struct MotoPenchee: View {
             .onAppear {
                 visible = true
                 moto.calm = calme; moto.idleSpin = false
-                moto.yaw = -.pi / 2; moto.pitch = 0.12; moto.distance = 2.9; moto.target = SCNVector3(0, 0.58, 0)
+                moto.yaw = -.pi / 2; moto.pitch = 0.12; moto.distance = 3.3; moto.target = SCNVector3(0, 0.55, 0)
                 moto.lean = Float(lean); moto.kmh = Float(speed)
             }
             .onDisappear { visible = false }
