@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#0d0e10;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three'
+const q=new URLSearchParams(location.search),R='../Resources/',W=+q.get('w'),H=+q.get('h')
+const get=(u,t)=>new Promise((ok,ko)=>{const x=new XMLHttpRequest;x.open('GET',u);x.responseType=t;x.onload=()=>ok(x.response);x.onerror=ko;x.send()})
+const doc=await get(R+'moto.json','json'),bin=await get(R+'moto.bin','arraybuffer')
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:q.has('clair')});r.setSize(W,H);document.body.append(r.domElement)
+r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.15;r.shadowMap.enabled=true
+const s=new T.Scene,tl=new T.TextureLoader
+const tex=async n=>{const t=await tl.loadAsync(R+n+'.png');t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+const env=await tl.loadAsync(R+'studio.png');env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace
+s.environment=new T.PMREMGenerator(r).fromEquirectangular(env).texture;s.environmentIntensity=1.6;if(!q.has('clair'))s.background=new T.Color(q.has('gris')?'#8a8d90':'#0d0e10')
+const mats={};for(const[k,m]of Object.entries(doc.materials))mats[k]=new T.MeshStandardMaterial({color:new T.Color().setRGB(...m.color),metalness:m.metal,roughness:m.rough,map:m.texture?await tex(m.texture):null,emissive:new T.Color().setRGB(...m.color),emissiveIntensity:m.glow||0})
+const g={},ex=+q.get('eclate')||0;for(const d of doc.groups){g[d.name]=new T.Group;g[d.name].position.set(...d.pivot.map((v,i)=>v+d.explode[i]*ex));s.add(g[d.name])}
+for(const p of doc.parts){const b=new T.BufferGeometry,ib=new T.InterleavedBuffer(new Float32Array(bin,p.vertexOffset,p.vertexCount*8),8)
+ b.setAttribute('position',new T.InterleavedBufferAttribute(ib,3,0));b.setAttribute('normal',new T.InterleavedBufferAttribute(ib,3,3));b.setAttribute('uv',new T.InterleavedBufferAttribute(ib,2,6))
+ b.setIndex(new T.BufferAttribute(new Uint32Array(bin,p.indexOffset,p.indexCount),1));const o=new T.Mesh(b,mats[p.material]);o.castShadow=o.receiveShadow=true;g[p.group].add(o)}
+const l=new T.DirectionalLight('#fff',2.2);l.position.set(1.5,4,3);l.castShadow=true;l.shadow.mapSize.set(2048,2048);Object.assign(l.shadow.camera,{left:-2,right:2,top:2,bottom:-2});l.shadow.bias=-.0005;l.shadow.normalBias=.01;s.add(l)
+if(!q.has('clair')){const f=new T.Mesh(new T.CircleGeometry(4,64),new T.MeshStandardMaterial({color:q.has('gris')?'#77736a':'#131417',roughness:.5,metalness:.2}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;s.add(f)}
+const az=(+q.get('az')||0)*Math.PI/180,el=(+q.get('el')||8)*Math.PI/180,d=+q.get('d')||3.4,c=new T.PerspectiveCamera(+q.get('fov')||35,W/H,.05,50),at=(q.get('at')||'0,.55,0').split(',').map(Number)
+c.position.set(at[0]+d*Math.sin(az)*Math.cos(el),at[1]+d*Math.sin(el),at[2]+d*Math.cos(az)*Math.cos(el));c.lookAt(...at)
+r.render(s,c);document.title='ok'
+</script>
