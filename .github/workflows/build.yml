@@ -23,3 +23,27 @@ jobs:
         with:
           name: RouteZ
           path: RouteZ.ipa
+  # Captures d'écran dans le simulateur, rangées sur la branche « apercu ».
+  apercu:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[apercu]')
+    runs-on: macos-15
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Compiler pour le simulateur
+        run: |
+          set -o pipefail
+          xcodebuild -project RouteZ.xcodeproj -scheme RouteZ -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build | tail -40
+      - run: bash Outils/captures.sh build/Build/Products/Release-iphonesimulator/RouteZ.app captures
+      - name: Ranger les captures
+        if: always()
+        run: |
+          mkdir envoi && cp captures/* envoi/ && cd envoi
+          git init -q -b apercu && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Captures"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apercu
