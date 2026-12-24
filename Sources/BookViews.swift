@@ -171,7 +171,9 @@ struct BikeView: View {
                 Section {
                     LabeledContent("État", value: bike.state)
                     if bike.scanning { Radar() }
+                    if let tableau = bike.tableau { LabeledContent("Tableau de bord", value: tableau.rawValue) }
                     if bike.connected != nil {
+                        NavigationLink("Capture guidée") { CaptureView() }
                         Button("Déconnecter", role: .destructive) { bike.disconnect() }
                     } else {
                         Button(bike.scanning ? "Recherche…" : "Chercher ma moto") { bike.scan() }.disabled(bike.scanning)
@@ -182,7 +184,7 @@ struct BikeView: View {
                 }
                 if !bike.log.isEmpty {
                     Section {
-                        ForEach(Array(bike.log.suffix(40).enumerated()), id: \.offset) { Text($0.element).font(.caption.monospaced()) }
+                        ForEach(Array(bike.log.enumerated()), id: \.offset) { Text($0.element).font(.caption.monospaced()) }
                         Button("Préparer le journal") { logFile = bike.logFile() }
                         if let logFile { ShareLink("Partager le journal", item: logFile) }
                     } header: { Text("Journal") } footer: { Text("Le journal peut contenir le numéro de série de la moto. Ne le publie pas.") }

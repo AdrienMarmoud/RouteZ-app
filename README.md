@@ -24,6 +24,12 @@ Lancer le workflow à la main (ou mettre `[apercu]` dans le message d'envoi) ajo
 
 ## Bluetooth
 
-`Bike.swift` liste, lit et écoute, sans envoyer de commande. Un protocole Rideology a été décodé pour la Z500 :
-https://github.com/Zen3515/homeassistant-kawasaki-rideology-ble
-Celui de la Z900 2021 peut être différent. Il faut le confirmer par des captures avant d'ajouter la moindre écriture.
+`Bike.swift` liste, lit et écoute, sans envoyer de commande. `Capture.swift` guide une capture à l'arrêt : des repères datés
+(contact, 1re, ralenti, 3 000 tr/min) et les valeurs lues au tableau de bord sont écrits dans le journal, pour retrouver ensuite quel octet porte quoi.
+
+Deux protocoles Rideology existent :
+
+- **Z900 2025 et après (BLE5)** : décodé, voir https://github.com/Darthbob/kawa-nav/blob/HEAD/docs/PROTOCOL.md (GPL-3.0 : s'en servir comme documentation, sans copier de code).
+- **Z900 2020-2024** : seuls les services et caractéristiques sont connus (même page, « Meters before BLE5 »). Le sens des trames n'est publié nulle part à notre connaissance.
+
+Il faut confirmer le protocole par des captures avant d'ajouter la moindre écriture.

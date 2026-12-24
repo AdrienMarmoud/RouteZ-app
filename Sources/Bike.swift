@@ -10,10 +10,16 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
 
     @Published private(set) var found: [Found] = []
     @Published private(set) var state = "Bluetooth non démarré"
+    /// Dernières lignes du journal, pour l'écran. Le journal complet est dans `lines`.
     @Published private(set) var log: [String] = []
+    @Published private(set) var flux: [Flux] = []
+    @Published private(set) var tableau: Tableau?
     @Published private(set) var connected: CBPeripheral?
     @Published private(set) var scanning = false
 
+    private var lines: [String] = []
+    private var counts: [String: Flux] = [:]
+    private var refreshing = false
     private var central: CBCentralManager?
     private var wantsScan = false
 
@@ -42,7 +48,11 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     func connect(_ f: Found) {
         stopScan()
         state = "Connexion à \(f.name)"
+        lines = []
         log = []
+        flux = []
+        counts = [:]
+        tableau = nil
         write("Appareil \(f.name)")
         connected = f.peripheral
         f.peripheral.delegate = self
@@ -53,14 +63,31 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
         if let p = connected { central?.cancelPeripheralConnection(p) }
     }
 
+    /// Repère posé pendant la capture guidée, pour savoir ce que faisait la moto à cet instant.
+    func mark(_ text: String) { write("### \(text)") }
+
     private func write(_ line: String) {
-        log.append("\(Date().formatted(.iso8601.time(includingFractionalSeconds: true))) \(line)")
-        if log.count > 5000 { log.removeFirst(500) }
+        lines.append("\(Date().formatted(.iso8601.time(includingFractionalSeconds: true))) \(line)")
+        // Le début (services, premiers repères) est gardé : au-delà, seules les trames du milieu partent.
+        if lines.count > 60_000 { lines.removeSubrange(2_000..<12_000) }
+        refresh()
+    }
+
+    /// La moto peut envoyer des dizaines de trames par seconde : l'écran est rafraîchi au plus trois fois par seconde.
+    private func refresh() {
+        guard !refreshing else { return }
+        refreshing = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.33) { [weak self] in
+            guard let self else { return }
+            refreshing = false
+            log = Array(lines.suffix(40))
+            flux = counts.values.sorted { $0.id < $1.id }
+        }
     }
 
     func logFile() -> URL? {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("journal-moto.txt")
-        do { try log.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8); return url } catch { return nil }
+        do { try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8); return url } catch { return nil }
     }
 
     // MARK: Central
@@ -102,7 +129,11 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     // MARK: Périphérique
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
-        for s in peripheral.services ?? [] {
+        if let error { write("Services illisibles : \(error.localizedDescription)") }
+        let services = peripheral.services ?? []
+        tableau = Tableau(services: services.map(\.uuid))
+        if let tableau { write("Tableau : \(tableau.rawValue)") }
+        for s in services {
             write("Service \(s.uuid)")
             peripheral.discoverCharacteristics(nil, for: s)
         }
@@ -128,7 +159,11 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         if let error { write("\(characteristic.uuid) erreur : \(error.localizedDescription)"); return }
-        let hex = (characteristic.value ?? Data()).map { String(format: "%02X", $0) }.joined(separator: " ")
+        let data = characteristic.value ?? Data()
+        let hex = data.map { String(format: "%02X", $0) }.joined(separator: " ")
         write("\(characteristic.uuid) = \(hex)")
+        // Une même caractéristique peut porter plusieurs trames, distinguées par leur premier octet.
+        let key = "\(characteristic.uuid.uuidString.prefix(8)) \(hex.prefix(2))"
+        counts[key, default: Flux(id: key)].add(data)
     }
 }
