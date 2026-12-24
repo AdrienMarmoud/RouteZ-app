@@ -26,7 +26,7 @@ jobs:
   # Captures d'écran dans le simulateur, rangées sur la branche « apercu ».
   apercu:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[apercu]')
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 40
     permissions:
       contents: write
