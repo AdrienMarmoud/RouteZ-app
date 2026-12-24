@@ -348,7 +348,7 @@ struct MotoPenchee: View {
             .onAppear {
                 visible = true
                 moto.calm = calme; moto.idleSpin = false
-                moto.yaw = -.pi / 2; moto.pitch = 0.12; moto.distance = 2.9; moto.target = SCNVector3(0, 0.58, 0)
+                moto.yaw = -.pi / 2; moto.pitch = 0.12; moto.distance = 3.3; moto.target = SCNVector3(0, 0.55, 0)
                 moto.lean = Float(lean); moto.kmh = Float(speed)
             }
             .onDisappear { visible = false }
