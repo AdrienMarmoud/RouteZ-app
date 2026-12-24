@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}svg,canvas{display:block}</style><body><script>
+const Q=new URLSearchParams(location.search),nom=Q.get('n'),W=+Q.get('w'),H=+Q.get('h')
+const svg=(vb,s,bg='')=>document.body.innerHTML=`<svg width="${W}" height="${H}" viewBox="${vb}" preserveAspectRatio="none">${bg}${s}</svg>`
+const cv=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;document.body.append(c);return c.getContext('2d')}
+const P=(pts,f,o=1)=>`<polygon points="${pts.map(([x,y])=>`${x},${1.1-y}`).join(' ')}" fill="${f}" fill-opacity="${o}"/>`
+// g(droite) = dessin en mètres ; les textes sont replacés à part pour rester lisibles des deux côtés
+const cotes=(fond,g,t)=>svg('-1.1 0 2 1.2',`<defs>
+ <linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#77746f"/><stop offset=".6" stop-color="#5e5b57"/><stop offset="1" stop-color="#3f3d3b"/></linearGradient>
+ <pattern id="hx" width=".024" height=".0138" patternUnits="userSpaceOnUse"><path d="M0,.0069 L.004,0 L.012,0 L.016,.0069 L.012,.0138 L.004,.0138Z M.016,.0069 L.024,.0069" fill="none" stroke="#3a3b3d" stroke-width=".0011"/></pattern>
+ <pattern id="cb" width=".006" height=".006" patternUnits="userSpaceOnUse"><rect width=".006" height=".006" fill="#101012"/><rect width=".003" height=".003" fill="#26262a"/><rect x=".003" y=".003" width=".003" height=".003" fill="#26262a"/></pattern></defs>
+ <rect x="-1.1" width="2" height="1.2" fill="${fond}"/><g>${g}</g><g transform="translate(-.2,.6) scale(-1,1)">${g}</g>${t(x=>x,0,1)}${t(x=>-.2-x,.6,-1)}`)
+const L='#a6dc0c'
+const txt=(x,y,s,r,f,c,e='')=>`<text transform="translate(${x},${y}) rotate(${r}) scale(${s/100})" font-size="100" text-anchor="middle" dominant-baseline="central" fill="${c}" style="${f}" ${e}>`
+const Z='256,262 818,262 818,384 484,640 824,640 768,762 206,762 206,640 540,384 200,384'
+const dessins={
+ reservoir(){cotes('#6f6c67',
+   `<rect x="-1.1" y="0" width="2" height=".6" fill="url(#gm)"/>`+
+   P([[-.035,.945],[.012,.945],[-.004,.888],[.040,.850],[.215,.930],[.285,.930],[.050,.822],[-.050,.866]],'#121214')+
+   P([[.030,.940],[.046,.940],[.034,.905],[.052,.888],[.075,.898],[.075,.888],[.050,.874],[.018,.900]],'#121214')+
+   P([[-.055,.856],[.050,.806],[.320,.930],[.300,.930],[.050,.8155],[-.055,.866]],L)+
+   P([[.146,.974],[.215,.993],[.334,.965],[.406,.905],[.345,.872],[.253,.889],[.185,.929]],'#0b0b0c')+
+   P([[-.095,.79],[.05,.778],[.30,.87],[.47,.90],[.47,.80],[-.095,.74]],'url(#cb)'),
+   (X,dy,s)=>txt(X(.118),dy+1.1-.912,.050,-17*s,'font-family:Bahnschrift;font-weight:300;letter-spacing:6px','#d8d8d4')+'900</text>'+txt(X(.262),dy+1.1-.951,.025,15*s,'font-family:Arial Black;font-weight:900','#8f8f92')+'Kawasaki</text>')},
+ carenage(){cotes('#0b0b0d',
+   P([[-.96,.996],[-.80,.975],[-.58,.930],[-.40,.868],[-.39,.880],[-.57,.944],[-.80,.988],[-.96,1.004]],L)+
+   P([[-.76,.944],[-.52,.870],[-.52,.864],[-.76,.937]],'#5b5b5e')+
+   P([[-.08,.90],[.226,.90],[.226,.86],[.33,.86],[.36,.78],[.20,.65],[-.08,.65]],'url(#cb)')+
+   P([[.23,.93],[.53,.93],[.53,.84],[.42,.852],[.32,.878],[.226,.874]],'url(#hx)')+
+   P([[.318,.846],[.340,.852],[.440,.806],[.520,.776],[.520,.756],[.430,.782]],L)+P([[.352,.822],[.440,.778],[.520,.750],[.520,.744],[.430,.768],[.345,.812]],L),
+   (X,dy,s)=>txt(X(.40),dy+1.1-.884,.040,12*s,'font-family:Arial Black;font-weight:900;font-style:italic','#9a9aa0')+'Z</text>')},
+ pneu(){const c=cv();c.fillStyle='#0d0d0e';c.fillRect(0,0,W,H);const n=22;c.strokeStyle='#020202';c.lineCap='round'
+   for(let i=-1;i<=n;i++)for(const s of[1,-1]){const x=(i+(s<0?.5:0))*W/n,m=H*.4865;c.lineWidth=H*.011;c.beginPath();c.moveTo(x,m+s*H*.020);c.quadraticCurveTo(x+W/n*.7,m+s*H*.07,x+W/n*1.1,m+s*H*.17);c.stroke();c.lineWidth=H*.007;c.beginPath();c.moveTo(x+W/n*.5,m+s*H*.10);c.lineTo(x+W/n*.9,m+s*H*.19);c.stroke()}
+   },
+ carbone(){const c=cv(),k=W/8;for(let i=0;i<8;i++)for(let j=0;j<8;j++){const h=((i+j)>>1)%2,g=c.createLinearGradient(i*k,j*k,h?(i+1)*k:i*k,h?j*k:(j+1)*k);g.addColorStop(0,h?'#2c2a29':'#121213');g.addColorStop(.5,h?'#3b3836':'#1b1a1b');g.addColorStop(1,h?'#2a2827':'#111112');c.fillStyle=g;c.fillRect(i*k,j*k,k+1,k+1)}},
+ etiquette(){svg('0 0 400 200',`<rect width="400" height="200" fill="#0a0a0b"/><rect x="6" y="6" width="388" height="188" fill="none" stroke="#b3151b" stroke-width="5"/>
+   <text x="200" y="118" text-anchor="middle" textLength="250" lengthAdjust="spacingAndGlyphs" font-size="128" style="font-family:Arial Black;font-weight:900" fill="#fff">SC</text>
+   <text x="200" y="163" text-anchor="middle" textLength="340" lengthAdjust="spacingAndGlyphs" font-size="44" style="font-family:Arial Black;font-weight:900" fill="#fff">PROJECT</text><rect x="30" y="172" width="340" height="7" fill="#d3191f"/>`)},
+ fourreau(){const t=x=>`<text transform="translate(${x},256) rotate(ANG) scale(1,-1)" text-anchor="middle" dominant-baseline="central" textLength="330" lengthAdjust="spacingAndGlyphs" font-size="74" style="font-family:Arial Black;font-weight:900" fill="#fff">Kawasaki</text>`.replace('ANG',new URLSearchParams(location.search).get('a')||-90)
+   svg('0 0 256 512',`<rect width="256" height="512" fill="#0c0c0e"/>`+t(0)+t(128)+t(256))},
+ radiateur(){const c=cv();c.fillStyle='#070708';c.fillRect(0,0,W,H);c.fillStyle='#2a2a2c';for(let i=0;i<4;i++)c.fillRect(0,i*H/4,W,H/14);c.fillStyle='#161618';for(let i=0;i<16;i++)c.fillRect(i*W/16,0,W/40,H)},
+ // Le « Z » est une route : la diagonale porte la ligne discontinue. Mêmes points que Logo.swift.
+ icone(){svg('0 0 1024 1024',`<defs><radialGradient id="f" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#2b2e33"/><stop offset=".6" stop-color="#131518"/><stop offset="1" stop-color="#08090a"/></radialGradient>
+   <linearGradient id="z" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6ff3a"/><stop offset=".5" stop-color="#a6e00f"/><stop offset="1" stop-color="#6fa800"/></linearGradient>
+   <linearGradient id="o" gradientUnits="userSpaceOnUse" x1="0" y1="384" x2="0" y2="500"><stop offset="0" stop-color="#1c3000" stop-opacity=".75"/><stop offset="1" stop-color="#1c3000" stop-opacity="0"/></linearGradient>
+   <filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="46"/></filter></defs>
+   <rect width="1024" height="1024" fill="url(#f)"/>
+   <g stroke="#a6e00f" stroke-width="10" stroke-linecap="round" opacity=".28"><path d="M70,316H150M40,356H128M896,668H984M874,708H954"/></g>
+   <polygon points="${Z}" fill="#8fd000" opacity=".38" filter="url(#b)"/>
+   <polygon points="${Z}" fill="url(#z)"/>
+   <polygon points="540,384 818,384 667,500 389,500" fill="url(#o)"/>
+   <path d="M679,384 L345,640" stroke="#101214" stroke-width="26" stroke-dasharray="74 42" stroke-dashoffset="-16"/>`)},
+ studio(){const c=cv(),g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8d9198');g.addColorStop(.40,'#70747b');g.addColorStop(.52,'#4a4d52');g.addColorStop(.6,'#1e1f22');g.addColorStop(1,'#0c0c0e');c.fillStyle=g;c.fillRect(0,0,W,H)
+   c.filter=`blur(${W/90}px)`;const r=(x,y,w,h,f)=>{c.fillStyle=f;for(const d of[-1,0,1])c.fillRect((x+d)*W,y*H,w*W,h*H)}
+   r(.02,.06,.96,.07,'#fff');r(.16,.20,.17,.17,'#fff');r(.66,.20,.17,.17,'#fff');r(.44,.26,.10,.12,'#dfe8ff');r(.94,.26,.10,.12,'#e8f0ff');r(0,.485,1,.012,'#8b9096')},
+}
+dessins[nom]()
+</script>
