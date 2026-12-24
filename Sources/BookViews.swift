@@ -169,11 +169,13 @@ struct BikeView: View {
             List {
                 Section { MotoHero().listRowInsets(EdgeInsets()) }
                 Section {
+                    NavigationLink { ScannerView() } label: { Label("Scanner la moto", systemImage: "dot.radiowaves.left.and.right").font(.headline) }
+                } footer: { Text("Affiche tout ce que la moto envoie en Bluetooth.") }
+                Section {
                     LabeledContent("État", value: bike.state)
                     if bike.scanning { Radar() }
                     if let tableau = bike.tableau { LabeledContent("Tableau de bord", value: tableau.rawValue) }
                     if bike.connected != nil {
-                        NavigationLink("Capture guidée") { CaptureView() }
                         Button("Déconnecter", role: .destructive) { bike.disconnect() }
                     } else {
                         Button(bike.scanning ? "Recherche…" : "Chercher ma moto") { bike.scan() }.disabled(bike.scanning)

@@ -24,7 +24,7 @@ Lancer le workflow à la main (ou mettre `[apercu]` dans le message d'envoi) ajo
 
 ## Bluetooth
 
-`Bike.swift` liste, lit et écoute, sans envoyer de commande. `Capture.swift` guide une capture à l'arrêt : des repères datés
+`Bike.swift` liste, lit et écoute, sans envoyer de commande. `Capture.swift` (écran « Scanner la moto ») montre toutes les trames reçues et guide une capture à l'arrêt : des repères datés
 (contact, 1re, ralenti, 3 000 tr/min) et les valeurs lues au tableau de bord sont écrits dans le journal, pour retrouver ensuite quel octet porte quoi.
 
 Deux protocoles Rideology existent :

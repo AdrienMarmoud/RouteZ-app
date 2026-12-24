@@ -34,8 +34,8 @@ struct Flux: Identifiable {
     }
 }
 
-/// Capture guidée, à l'arrêt. Elle n'envoie rien à la moto : elle pose des repères dans le journal.
-struct CaptureView: View {
+/// Scanner : tout ce que la moto envoie, en direct, puis une capture guidée à l'arrêt. Il n'envoie rien à la moto : il pose des repères dans le journal.
+struct ScannerView: View {
     private struct Step: Identifiable {
         let id: Int, title: String, help: String
     }
@@ -62,10 +62,27 @@ struct CaptureView: View {
         List {
             Section {
                 LabeledContent("État", value: bike.state)
-                LabeledContent("Tableau de bord", value: bike.tableau?.rawValue ?? "Recherche…")
+                if bike.scanning { Radar() }
+                if bike.connected == nil {
+                    Button(bike.scanning ? "Recherche…" : "Chercher ma moto") { bike.scan() }.disabled(bike.scanning)
+                    ForEach(bike.found) { f in Button(f.name) { bike.connect(f) } }
+                } else {
+                    LabeledContent("Tableau de bord", value: bike.tableau?.rawValue ?? "Recherche…")
+                    Button("Déconnecter", role: .destructive) { bike.disconnect() }
+                }
                 LabeledContent("Trames reçues", value: "\(bike.flux.map(\.count).reduce(0, +))")
             } footer: {
-                Text("Moto à l'arrêt, sur la béquille. L'appli écoute seulement, elle n'envoie rien à la moto.")
+                Text("Moto à l'arrêt, sur la béquille, contact mis, Rideology fermée. L'appli écoute seulement, elle n'envoie rien à la moto.")
+            }
+            if !bike.flux.isEmpty {
+                Section {
+                    ForEach(bike.flux) { f in
+                        VStack(alignment: .leading, spacing: 4) {
+                            LabeledContent(f.id, value: "\(f.count)").font(.footnote.bold())
+                            Text(colored(f)).font(.caption.monospaced())
+                        }
+                    }
+                } header: { Text("Tout ce que la moto envoie") } footer: { Text("Données brutes. En vert, ce qui a changé depuis la connexion.") }
             }
             Section {
                 ForEach(steps) { step in
@@ -102,18 +119,8 @@ struct CaptureView: View {
                 Button("Préparer le journal") { file = bike.logFile() }
                 if let file { ShareLink("Partager le journal", item: file) }
             } header: { Text("3. Envoyer") } footer: { Text("Le journal peut contenir le numéro de série de la moto. Ne le publie pas.") }
-            if !bike.flux.isEmpty {
-                Section("Trames en direct") {
-                    ForEach(bike.flux) { f in
-                        VStack(alignment: .leading, spacing: 4) {
-                            LabeledContent(f.id, value: "\(f.count)").font(.footnote.bold())
-                            Text(colored(f)).font(.caption.monospaced())
-                        }
-                    }
-                }
-            }
         }
-        .navigationTitle("Capture guidée")
+        .navigationTitle("Scanner")
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.immediately)
         .sensoryFeedback(.success, trigger: done.count)
