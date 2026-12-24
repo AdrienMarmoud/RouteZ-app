@@ -8,16 +8,20 @@ struct RouteZApp: App {
     @StateObject private var store = Store()
     @StateObject private var recorder = Recorder()
     @StateObject private var bike = Bike()
+    @State private var tab = UserDefaults.standard.integer(forKey: "onglet")
+    @State private var intro = !UserDefaults.standard.bool(forKey: "sansIntro")
 
     var body: some Scene {
         WindowGroup {
-            TabView {
-                RideView().tabItem { Label("Rouler", systemImage: "location.north.fill") }
-                HistoryView().tabItem { Label("Sorties", systemImage: "map") }
-                CareView().tabItem { Label("Entretien", systemImage: "wrench.and.screwdriver") }
-                FuelView().tabItem { Label("Essence", systemImage: "fuelpump") }
-                BikeView().tabItem { Label("Moto", systemImage: "antenna.radiowaves.left.and.right") }
+            TabView(selection: $tab) {
+                RideView().tabItem { Label("Rouler", systemImage: "location.north.fill") }.tag(0)
+                HistoryView().tabItem { Label("Sorties", systemImage: "map") }.tag(1)
+                CareView().tabItem { Label("Entretien", systemImage: "wrench.and.screwdriver") }.tag(2)
+                FuelView().tabItem { Label("Essence", systemImage: "fuelpump") }.tag(3)
+                BikeView().tabItem { Label("Moto", systemImage: "motorcycle.fill") }.tag(4)
             }
+            .sensoryFeedback(.selection, trigger: tab)
+            .overlay { if intro { Intro { intro = false } } }
             .tint(.lime)
             .preferredColorScheme(.dark)
             .environmentObject(store)
@@ -26,7 +30,10 @@ struct RouteZApp: App {
             .alert("Problème", isPresented: Binding(get: { store.problem != nil }, set: { if !$0 { store.problem = nil } })) {
                 Button("OK") {}
             } message: { Text(store.problem ?? "") }
-            .task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) }
+            .task {
+                guard !UserDefaults.standard.bool(forKey: "apercu") else { return }
+                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            }
         }
     }
 }
@@ -36,6 +43,7 @@ struct Figure: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value).font(.title2.bold().monospacedDigit())
+                .contentTransition(.numericText()).animation(.snappy, value: value)
             Text(label).font(.footnote).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

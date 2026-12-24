@@ -7,6 +7,8 @@ struct RideView: View {
     @EnvironmentObject var recorder: Recorder
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var confirmDiscard = false
+    @State private var ignition = 0
+    @State private var finished: Ride?
 
     var body: some View {
         VStack(spacing: 16) {
@@ -20,10 +22,9 @@ struct RideView: View {
                 }
             }
             VStack(spacing: 14) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("\(Int(recorder.speed))").font(.system(size: 84, weight: .bold, design: .rounded).monospacedDigit())
-                    Text("km/h").foregroundStyle(.secondary)
-                    Spacer()
+                HStack {
+                    Compteur(speed: recorder.speed, ignition: ignition)
+                    MotoPenchee(lean: recorder.lean, speed: recorder.speed).frame(maxWidth: .infinity).frame(height: 158)
                 }
                 HStack {
                     Figure(value: String(format: "%.1f", recorder.ride?.km ?? 0), label: "km")
@@ -33,14 +34,18 @@ struct RideView: View {
                 if recorder.recovered { Text("Une sortie interrompue a été retrouvée.").font(.footnote) }
                 HStack {
                     if recorder.running || recorder.recovered {
-                        Button("Terminer") { recorder.finish(into: store) }.buttonStyle(.borderedProminent).foregroundStyle(.black)
+                        Button("Terminer") {
+                            let before = store.book.rides.count
+                            recorder.finish(into: store)
+                            if store.book.rides.count > before { finished = store.book.rides.first }
+                        }.buttonStyle(BoutonVif())
                         if recorder.recovered { Button("Reprendre") { recorder.start() }.buttonStyle(.bordered) }
                         Button("Abandonner", role: .destructive) { confirmDiscard = true }.buttonStyle(.bordered)
                     } else {
-                        Button { recorder.start() } label: { Text("Démarrer la sortie").frame(maxWidth: .infinity) }
-                            .buttonStyle(.borderedProminent).foregroundStyle(.black)
+                        Button { ignition += 1; recorder.start() } label: { Text("Démarrer la sortie").frame(maxWidth: .infinity) }
+                            .buttonStyle(BoutonVif())
                     }
-                }.controlSize(.large)
+                }.controlSize(.large).animation(.spring(duration: 0.45, bounce: 0.3), value: recorder.running)
                 if !recorder.running, !recorder.recovered, let lat = store.book.parkedLat, let lon = store.book.parkedLon {
                     Button("Retrouver ma moto") {
                         let item = MKMapItem(placemark: MKPlacemark(coordinate: .init(latitude: lat, longitude: lon)))
@@ -50,6 +55,8 @@ struct RideView: View {
                 }
             }.padding([.horizontal, .bottom])
         }
+        .sensoryFeedback(.start, trigger: recorder.running) { _, on in on }
+        .overlay { if let ride = finished { Bilan(ride: ride) { withAnimation { finished = nil } }.transition(.opacity) } }
         .confirmationDialog("Supprimer cette sortie ?", isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) { recorder.discard() }
         }
@@ -73,14 +80,14 @@ struct HistoryView: View {
                         Figure(value: duration(store.book.rides.map(\.moving).reduce(0, +)), label: "en roulant")
                     }
                 }
-                ForEach(store.book.rides) { ride in
+                ForEach(Array(store.book.rides.enumerated()), id: \.element.id) { i, ride in
                     NavigationLink { RideDetail(id: ride.id) } label: {
                         VStack(alignment: .leading) {
                             Text(ride.name).font(.headline)
                             Text("\(ride.start.formatted(date: .abbreviated, time: .shortened)), \(String(format: "%.1f", ride.km)) km, \(duration(ride.moving))")
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
-                    }
+                    }.cascade(i)
                 }
             }.navigationTitle("Sorties")
         }
@@ -95,6 +102,8 @@ struct RideDetail: View {
     @State private var gpx: URL?
     @State private var name = ""
     @State private var confirm = false
+    @State private var drawn = 0.0
+    @Environment(\.accessibilityReduceMotion) private var calme
 
     private var ride: Ride? { store.book.rides.first { $0.id == id } }
     private var sampled: [Point] {
@@ -106,7 +115,17 @@ struct RideDetail: View {
         List {
             if let ride {
                 Section {
-                    Map { MapPolyline(coordinates: points.map(\.coordinate)).stroke(Color.lime, lineWidth: 5) }
+                    Map {
+                        // Tracé entier en fond, pour que la carte soit cadrée dès le départ.
+                        MapPolyline(coordinates: points.map(\.coordinate)).stroke(Color.lime.opacity(drawn < 1 ? 0.25 : 1), lineWidth: 5)
+                        if drawn < 1, let head = route.last {
+                            MapPolyline(coordinates: route).stroke(Color.lime, lineWidth: 5)
+                            Annotation("", coordinate: head) {
+                                Image(systemName: "motorcycle.fill").font(.caption).foregroundStyle(.black).padding(7)
+                                    .background(Color.lime, in: Circle()).shadow(color: .lime, radius: 8)
+                            }
+                        }
+                    }
                         .frame(height: 280).listRowInsets(EdgeInsets())
                 }
                 Section {
@@ -122,11 +141,11 @@ struct RideDetail: View {
                 }
                 Section("Vitesse (km/h)") {
                     Chart(sampled, id: \.time) { LineMark(x: .value("Heure", $0.time), y: .value("Vitesse", $0.speed)) }
-                        .frame(height: 150)
+                        .frame(height: 150).mask(alignment: .leading) { reveal }
                 }
                 Section("Altitude (m)") {
                     Chart(sampled, id: \.time) { LineMark(x: .value("Heure", $0.time), y: .value("Altitude", $0.alt)) }
-                        .chartYScale(domain: .automatic(includesZero: false)).frame(height: 120)
+                        .chartYScale(domain: .automatic(includesZero: false)).frame(height: 120).mask(alignment: .leading) { reveal }
                 }
                 Section {
                     TextField("Nom", text: $name).onSubmit(rename)
@@ -143,10 +162,28 @@ struct RideDetail: View {
             gpx = store.gpx(ride)
             name = ride.name
         }
+        .task {
+            guard !calme else { drawn = 1; return }
+            try? await Task.sleep(for: .seconds(0.4))
+            for i in 1...60 {
+                drawn = Double(i) / 60
+                try? await Task.sleep(for: .seconds(0.03))
+            }
+            drawn = 1
+        }
         .onDisappear(perform: rename)
         .confirmationDialog("Supprimer cette sortie ?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) { if let ride { dismiss(); store.delete(ride) } }
         }
+    }
+
+    private var route: [CLLocationCoordinate2D] {
+        let s = sampled
+        return s.prefix(max(2, Int(Double(s.count) * drawn))).map(\.coordinate)
+    }
+
+    private var reveal: some View {
+        GeometryReader { g in Rectangle().frame(width: g.size.width * drawn) }.animation(.linear(duration: 0.05), value: drawn)
     }
 
     private func rename() {

@@ -1,0 +1,359 @@
+import SwiftUI
+import SceneKit
+
+/// Charge le modèle fabriqué par Outils/moto.py.
+enum MotoModele {
+    private struct Doc: Decodable {
+        struct Group: Decodable { let name: String, pivot: [Float], explode: [Float] }
+        struct Material: Decodable { let color: [Double], metal: Double, rough: Double, glow: Double?, texture: String? }
+        struct Part: Decodable { let group: String, material: String, vertexOffset: Int, vertexCount: Int, indexOffset: Int, indexCount: Int }
+        let groups: [Group], materials: [String: Material], parts: [Part]
+    }
+    struct Moto { let root: SCNNode; let explode: [String: SCNVector3]; let pivot: [String: SCNVector3] }
+
+    private static let shared = Task.detached(priority: .userInitiated) { build() }
+
+    /// Copie indépendante : la géométrie est partagée, pas les matériaux lumineux.
+    static func load() async -> Moto? {
+        guard let m = await shared.value else { return nil }
+        let root = m.root.clone()
+        root.enumerateHierarchy { node, _ in
+            guard let g = node.geometry, let mat = g.firstMaterial, let copy = g.copy() as? SCNGeometry, let own = mat.copy() as? SCNMaterial else { return }
+            copy.materials = [own]
+            node.geometry = copy
+        }
+        return Moto(root: root, explode: m.explode, pivot: m.pivot)
+    }
+
+    private static func build() -> Moto? {
+        guard let j = Bundle.main.url(forResource: "moto", withExtension: "json"), let b = Bundle.main.url(forResource: "moto", withExtension: "bin"),
+              let doc = try? JSONDecoder().decode(Doc.self, from: Data(contentsOf: j)), let bin = try? Data(contentsOf: b) else { return nil }
+        func srgb(_ v: Double) -> CGFloat { CGFloat(v <= 0.0031308 ? v * 12.92 : 1.055 * pow(v, 1 / 2.4) - 0.055) }
+        var mats: [String: SCNMaterial] = [:]
+        for (name, m) in doc.materials {
+            let s = SCNMaterial()
+            s.name = name
+            s.lightingModel = .physicallyBased
+            let color = UIColor(red: srgb(m.color[0]), green: srgb(m.color[1]), blue: srgb(m.color[2]), alpha: 1)
+            if let t = m.texture, let image = UIImage(named: t + ".png") {
+                s.diffuse.contents = image
+                s.diffuse.wrapS = .repeat; s.diffuse.wrapT = .repeat
+                s.diffuse.mipFilter = .linear; s.diffuse.maxAnisotropy = 8
+            } else { s.diffuse.contents = color }
+            s.metalness.contents = m.metal
+            s.roughness.contents = m.rough
+            if let glow = m.glow { s.emission.contents = color; s.emission.intensity = glow }
+            mats[name] = s
+        }
+        let root = SCNNode()
+        var groups: [String: SCNNode] = [:], explode: [String: SCNVector3] = [:], pivot: [String: SCNVector3] = [:]
+        for g in doc.groups {
+            let n = SCNNode()
+            n.name = g.name
+            n.position = SCNVector3(g.pivot[0], g.pivot[1], g.pivot[2])
+            pivot[g.name] = n.position
+            explode[g.name] = SCNVector3(g.explode[0], g.explode[1], g.explode[2])
+            groups[g.name] = n
+            root.addChildNode(n)
+        }
+        for p in doc.parts {
+            let v = bin.subdata(in: p.vertexOffset..<p.vertexOffset + p.vertexCount * 32)
+            func source(_ s: SCNGeometrySource.Semantic, _ n: Int, _ offset: Int) -> SCNGeometrySource {
+                SCNGeometrySource(data: v, semantic: s, vectorCount: p.vertexCount, usesFloatComponents: true, componentsPerVector: n,
+                                  bytesPerComponent: 4, dataOffset: offset, dataStride: 32)
+            }
+            let e = SCNGeometryElement(data: bin.subdata(in: p.indexOffset..<p.indexOffset + p.indexCount * 4), primitiveType: .triangles,
+                                       primitiveCount: p.indexCount / 3, bytesPerIndex: 4)
+            let g = SCNGeometry(sources: [source(.vertex, 3, 0), source(.normal, 3, 12), source(.texcoord, 2, 24)], elements: [e])
+            if let m = mats[p.material] { g.materials = [m] }
+            groups[p.group]?.addChildNode(SCNNode(geometry: g))
+        }
+        return Moto(root: root, explode: explode, pivot: pivot)
+    }
+}
+
+/// La scène et son mouvement. Tout est intégré image par image dans `updateAtTime`.
+final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
+    let scene = SCNScene()
+    let camera = SCNNode()
+    weak var view: SCNView?
+    @Published private(set) var ready = false
+    @Published private(set) var exploded = false
+    @Published private(set) var lights = false
+    @Published private(set) var rolling = false
+
+    // Consignes, lues par la boucle de rendu.
+    var kmh: Float = 0
+    var lean: Float = 0
+    var idleSpin = true
+    var calm = false
+    var yaw: Float = -0.42, pitch: Float = 0.14, distance: Float = 4.3
+    var target = SCNVector3(0, 0.56, 0)
+
+    private var now: (kmh: Float, lean: Float, yaw: Float, pitch: Float, distance: Float) = (0, 0, -2.2, 0.55, 8)
+    private let bike = SCNNode(), road = SCNNode(), beam = SCNNode()
+    private var moto: MotoModele.Moto?
+    private var wheels: [(SCNNode, Float)] = []
+    private var last: TimeInterval = 0
+    private var touched = Date.distantPast
+    private let small: Bool
+
+    init(small: Bool = false) {
+        self.small = small
+        super.init()
+        if let env = UIImage(named: "studio.png") { scene.lightingEnvironment.contents = env; scene.lightingEnvironment.intensity = 1.7 }
+        let cam = SCNCamera()
+        cam.projectionDirection = .horizontal
+        cam.fieldOfView = 36
+        cam.zNear = 0.05
+        cam.wantsHDR = !small
+        cam.bloomIntensity = 0.5; cam.bloomThreshold = 0.9; cam.bloomBlurRadius = 10
+        camera.camera = cam
+        scene.rootNode.addChildNode(camera)
+        scene.rootNode.addChildNode(bike)
+
+        let key = SCNNode()
+        key.light = SCNLight()
+        key.light?.type = .directional
+        key.light?.intensity = 900
+        key.light?.castsShadow = !small
+        key.light?.shadowMapSize = CGSize(width: 2048, height: 2048)
+        key.light?.shadowRadius = 5
+        key.light?.shadowSampleCount = 8
+        key.light?.shadowColor = UIColor(white: 0, alpha: 0.7)
+        key.light?.orthographicScale = 2.2
+        key.position = SCNVector3(1.5, 4, 3)
+        key.look(at: SCNVector3(0, 0.3, 0))
+        scene.rootNode.addChildNode(key)
+        guard !small else { return }
+
+        let fond = UIColor(named: "Fond") ?? .black
+        scene.background.contents = fond
+        scene.fogColor = fond
+        scene.fogStartDistance = 5; scene.fogEndDistance = 13
+        let floor = SCNFloor()
+        floor.reflectivity = 0.16; floor.reflectionFalloffEnd = 1.2; floor.reflectionResolutionScaleFactor = 0.5
+        let m = SCNMaterial()
+        m.lightingModel = .physicallyBased
+        m.diffuse.contents = UIColor(white: 0.10, alpha: 1); m.roughness.contents = 0.75; m.metalness.contents = 0.1
+        floor.materials = [m]
+        scene.rootNode.addChildNode(SCNNode(geometry: floor))
+
+        // Marquage au sol, qui défile quand la moto roule.
+        for i in 0..<14 {
+            for z: Float in [-1.1, 1.1] {
+                let g = SCNPlane(width: 0.7, height: 0.07)
+                let line = SCNMaterial()
+                line.lightingModel = .constant
+                line.diffuse.contents = UIColor(red: 0.70, green: 0.88, blue: 0.12, alpha: 1)
+                g.materials = [line]
+                let n = SCNNode(geometry: g)
+                n.eulerAngles.x = -.pi / 2
+                n.position = SCNVector3(Float(i) * 1.4 - 9.8, 0.004, z)
+                road.addChildNode(n)
+            }
+        }
+        road.opacity = 0
+        scene.rootNode.addChildNode(road)
+
+        beam.light = SCNLight()
+        beam.light?.type = .spot
+        beam.light?.color = UIColor(red: 0.85, green: 0.92, blue: 1, alpha: 1)
+        beam.light?.intensity = 0
+        beam.light?.spotInnerAngle = 12; beam.light?.spotOuterAngle = 55
+        beam.position = SCNVector3(0.74, 0.79, 0)
+        beam.look(at: SCNVector3(3, 0, 0))
+        bike.addChildNode(beam)
+    }
+
+    @MainActor func load() async {
+        guard moto == nil, let m = await MotoModele.load(), moto == nil else { return }
+        moto = m
+        for (name, r) in [("roueAr", Float(0.315)), ("roueAv", Float(0.300))] {
+            if let n = m.root.childNode(withName: name, recursively: false) { wheels.append((n, r)) }
+        }
+        bike.addChildNode(m.root)
+        applyLights(0)
+        if small || calm { now = (kmh, lean, yaw, pitch, distance) }
+        ready = true
+    }
+
+    // MARK: Actions
+
+    func toggleExploded() {
+        guard let moto else { return }
+        exploded.toggle()
+        if exploded { rolling = false; kmh = 0; distance = max(distance, 5.4) } else { distance = 4.3 }
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = calm ? 0 : 1.1
+        SCNTransaction.animationTimingFunction = CAMediaTimingFunction(controlPoints: 0.3, 1.4, 0.5, 1)
+        for n in moto.root.childNodes {
+            guard let name = n.name, let p = moto.pivot[name], let e = moto.explode[name] else { continue }
+            let k: Float = exploded ? 1 : 0
+            n.position = SCNVector3(p.x + e.x * k, p.y + (e.y + 0.10) * k, p.z + e.z * k)
+        }
+        SCNTransaction.commit()
+    }
+
+    func toggleRolling() {
+        if exploded { toggleExploded() }
+        rolling.toggle()
+        kmh = rolling ? (calm ? 0 : 70) : 0
+        if calm { rolling = false }
+    }
+
+    func toggleLights() { lights.toggle(); applyLights(0.35) }
+
+    private func applyLights(_ duration: Double) {
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = duration
+        moto?.root.enumerateHierarchy { n, _ in
+            guard let m = n.geometry?.firstMaterial else { return }
+            if m.name == "phare" { m.emission.intensity = self.lights ? 3 : 0.12 }
+            if m.name == "feu" { m.emission.intensity = self.lights ? 2.2 : 0.35 }
+        }
+        beam.light?.intensity = lights ? 2600 : 0
+        SCNTransaction.commit()
+    }
+
+    func look(yaw y: Float, pitch p: Float) {
+        touched = Date()
+        // Prend le chemin le plus court autour de la moto.
+        yaw = y + ((now.yaw - y) / (2 * .pi)).rounded() * 2 * .pi
+        pitch = p
+    }
+
+    func drag(dx: Float, dy: Float) {
+        touched = Date()
+        yaw -= dx * 0.009
+        pitch = min(1.35, max(0.03, pitch + dy * 0.006))
+    }
+
+    func zoom(_ k: Float) { touched = Date(); distance = min(7, max(1.9, distance / k)) }
+
+    /// Groupe touché, mis en valeur par un flash.
+    func pick(_ point: CGPoint) -> String? {
+        guard let view, let root = moto?.root else { return nil }
+        guard let hit = view.hitTest(point, options: [.searchMode: SCNHitTestSearchMode.closest.rawValue, .rootNode: root]).first,
+              let group = hit.node.parent, let name = group.name else { return nil }
+        touched = Date()
+        for n in group.childNodes {
+            guard let m = n.geometry?.firstMaterial, m.emission.contents as? UIColor == nil || m.name == nil || !["phare", "feu", "ecran", "liseret"].contains(m.name!) else { continue }
+            m.emission.contents = UIColor(red: 0.70, green: 0.88, blue: 0.12, alpha: 1)
+            m.emission.intensity = 0.5
+            SCNTransaction.begin()
+            SCNTransaction.animationDuration = 0.9
+            m.emission.intensity = 0
+            SCNTransaction.commit()
+        }
+        return name
+    }
+
+    // MARK: Boucle
+
+    func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
+        let dt = Float(min(0.05, max(0, last == 0 ? 0 : time - last)))
+        last = time
+        guard ready else { return }
+        if idleSpin, !calm, touched.timeIntervalSinceNow < -4 { yaw += dt * 0.22 }
+        func ease(_ a: Float, _ b: Float, _ rate: Float) -> Float { calm ? b : a + (b - a) * (1 - exp(-dt * rate)) }
+        now.kmh = ease(now.kmh, kmh, 1.6)
+        now.lean = ease(now.lean, lean, 5)
+        now.yaw = ease(now.yaw, yaw, 4.5)
+        now.pitch = ease(now.pitch, pitch, 4.5)
+        now.distance = ease(now.distance, distance, 3.5)
+
+        let v = calm ? 0 : now.kmh / 3.6
+        for (n, r) in wheels { n.eulerAngles.z = (n.eulerAngles.z - v * dt / r).truncatingRemainder(dividingBy: 2 * .pi) }
+        if !small {
+            road.opacity = CGFloat(min(1, v / 8)) * 0.8
+            road.position.x = (road.position.x - v * dt).truncatingRemainder(dividingBy: 1.4)
+            let shake = min(1, v / 15) * 0.0022
+            bike.position.y = shake * sin(Float(time.truncatingRemainder(dividingBy: 100)) * 55)
+        }
+        bike.eulerAngles.x = now.lean * .pi / 180
+
+        let c = cos(now.pitch) * now.distance
+        camera.position = SCNVector3(target.x + sin(now.yaw) * c, target.y + sin(now.pitch) * now.distance, target.z + cos(now.yaw) * c)
+        camera.look(at: target)
+    }
+}
+
+/// Vue SceneKit. `free` : tous les gestes. Sinon, seulement le glissement horizontal, pour laisser défiler la page.
+struct MotoVue: UIViewRepresentable {
+    let moto: MotoScene
+    var active = true
+    var free = false
+    var interactive = true
+    var onPick: ((String?) -> Void)?
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> SCNView {
+        let v = SCNView(frame: .zero)
+        v.scene = moto.scene
+        v.pointOfView = moto.camera
+        v.delegate = moto
+        v.backgroundColor = .clear
+        v.antialiasingMode = .multisampling4X
+        v.preferredFramesPerSecond = interactive ? 60 : 30
+        v.isUserInteractionEnabled = interactive
+        moto.view = v
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pan))
+        pan.delegate = context.coordinator
+        v.addGestureRecognizer(pan)
+        if free { v.addGestureRecognizer(UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pinch))) }
+        if onPick != nil { v.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap))) }
+        return v
+    }
+
+    func updateUIView(_ v: SCNView, context: Context) {
+        context.coordinator.parent = self
+        v.isPlaying = active
+        v.rendersContinuously = active
+    }
+
+    static func dismantleUIView(_ v: SCNView, coordinator: Coordinator) { v.isPlaying = false; v.scene = nil }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var parent: MotoVue
+        init(_ p: MotoVue) { parent = p }
+        @objc func pan(_ g: UIPanGestureRecognizer) {
+            let t = g.translation(in: g.view)
+            parent.moto.drag(dx: Float(t.x), dy: parent.free ? Float(t.y) : 0)
+            g.setTranslation(.zero, in: g.view)
+        }
+        @objc func pinch(_ g: UIPinchGestureRecognizer) { parent.moto.zoom(Float(g.scale)); g.scale = 1 }
+        @objc func tap(_ g: UITapGestureRecognizer) { parent.onPick?(parent.moto.pick(g.location(in: g.view))) }
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard !parent.free, let p = g as? UIPanGestureRecognizer else { return true }
+            let v = p.velocity(in: p.view)
+            return abs(v.x) > abs(v.y)
+        }
+    }
+}
+
+/// Moto vue de derrière, qui penche avec l'angle estimé.
+struct MotoPenchee: View {
+    let lean: Double, speed: Double
+    @StateObject private var moto = MotoScene(small: true)
+    @State private var visible = false
+    @Environment(\.accessibilityReduceMotion) private var calme
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        MotoVue(moto: moto, active: visible && phase == .active, interactive: false)
+            .opacity(moto.ready ? 1 : 0).animation(.easeOut(duration: 0.5), value: moto.ready)
+            .onAppear {
+                visible = true
+                moto.calm = calme; moto.idleSpin = false
+                moto.yaw = -.pi / 2; moto.pitch = 0.12; moto.distance = 2.9; moto.target = SCNVector3(0, 0.58, 0)
+                moto.lean = Float(lean); moto.kmh = Float(speed)
+            }
+            .onDisappear { visible = false }
+            .task { await moto.load() }
+            .onChange(of: lean) { moto.lean = Float(lean) }
+            .onChange(of: speed) { moto.kmh = Float(speed) }
+            .accessibilityHidden(true)
+    }
+}

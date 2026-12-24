@@ -182,6 +182,12 @@ final class Store: ObservableObject {
         return max(0, Self.tank / c * 100 - (book.odometer - last.km))
     }
 
+    /// Part du réservoir encore pleine, estimée depuis le dernier plein complet.
+    var tankLevel: Double? {
+        guard let c = consumption, c > 0, let r = range else { return nil }
+        return min(1, r / (Self.tank / c * 100))
+    }
+
     // MARK: Export
 
     func gpx(_ ride: Ride) -> URL? {

@@ -12,9 +12,9 @@ struct CareView: View {
                     Text("Chaque sortie enregistrée s'ajoute au compteur. Recale-le de temps en temps sur celui de la moto.")
                 }
                 Section("Échéances") {
-                    ForEach(Plan.all.sorted { (store.due($0)?.ratio ?? -1) > (store.due($1)?.ratio ?? -1) }) { plan in
+                    ForEach(Array(Plan.all.sorted { (store.due($0)?.ratio ?? -1) > (store.due($1)?.ratio ?? -1) }.enumerated()), id: \.element.id) { i, plan in
                         Button { editing = Service(task: plan.id, km: store.book.odometer) } label: { row(plan) }
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(.primary).cascade(i)
                     }
                 }
                 Section("Historique") {
@@ -39,7 +39,7 @@ struct CareView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(plan.name)
             if let due = store.due(plan) {
-                ProgressView(value: min(1, max(0, due.ratio))).tint(due.ratio >= 1 ? .red : .lime)
+                Barre(ratio: due.ratio)
                 Text(due.text).font(.subheadline).foregroundStyle(due.ratio >= 1 ? Color.red : Color.secondary)
             } else {
                 Text("À renseigner").font(.subheadline).foregroundStyle(.secondary)
@@ -94,20 +94,21 @@ struct FuelView: View {
     var body: some View {
         NavigationStack {
             List {
+                Reservoir(level: store.tankLevel).listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                 HStack {
                     Figure(value: store.consumption.map { String(format: "%.1f", $0) } ?? "–", label: "L/100 km")
                     Figure(value: store.range.map { "\(Int($0))" } ?? "–", label: "km restants estimés")
                     Figure(value: "\(Int(store.book.fills.map(\.price).reduce(0, +))) €", label: "au total")
                 }
                 if store.book.fills.isEmpty { Text("Il faut deux pleins complets pour calculer la consommation.").foregroundStyle(.secondary) }
-                ForEach(store.book.fills.sorted { $0.km > $1.km }) { f in
+                ForEach(Array(store.book.fills.sorted { $0.km > $1.km }.enumerated()), id: \.element.id) { i, f in
                     Button { editing = f } label: {
                         VStack(alignment: .leading) {
                             Text("\(String(format: "%.2f", f.liters)) L, \(String(format: "%.2f", f.price)) €")
                             Text("\(f.date.formatted(date: .abbreviated, time: .omitted)), \(Int(f.km)) km\(f.full ? "" : ", partiel")")
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
-                    }.foregroundStyle(.primary)
+                    }.foregroundStyle(.primary).cascade(i)
                 }
             }
             .navigationTitle("Essence")
@@ -166,13 +167,15 @@ struct BikeView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section { MotoHero().listRowInsets(EdgeInsets()) }
                 Section {
                     LabeledContent("État", value: bike.state)
+                    if bike.scanning { Radar() }
                     if bike.connected != nil {
                         Button("Déconnecter", role: .destructive) { bike.disconnect() }
                     } else {
                         Button(bike.scanning ? "Recherche…" : "Chercher ma moto") { bike.scan() }.disabled(bike.scanning)
-                        ForEach(bike.found) { f in Button(f.name) { bike.connect(f) } }
+                        ForEach(bike.found) { f in Button(f.name) { bike.connect(f) }.cascade(0) }
                     }
                 } header: { Text("Connexion") } footer: {
                     Text("Lecture seule : l'appli écoute la moto sans changer ses réglages. À utiliser à l'arrêt, contact mis, Rideology fermée.")
