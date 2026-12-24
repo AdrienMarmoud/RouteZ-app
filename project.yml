@@ -12,6 +12,8 @@ targets:
       path: Info.plist
       properties:
         CFBundleDisplayName: RouteZ
+        CFBundleShortVersionString: "1.3"  # à augmenter à chaque mise à jour, affiché dans l'onglet Moto
+        CFBundleVersion: "3"
         UILaunchScreen:
           UIColorName: Fond
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
