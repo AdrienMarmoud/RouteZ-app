@@ -7,8 +7,8 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen
-      - run: xcodegen generate
+      - run: curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o "$RUNNER_TEMP/x.zip" && unzip -q "$RUNNER_TEMP/x.zip" -d "$RUNNER_TEMP"
+      - run: '"$RUNNER_TEMP/xcodegen/bin/xcodegen" generate'
       - name: Compiler
         run: |
           set -o pipefail
@@ -26,14 +26,14 @@ jobs:
   # Captures d'écran dans le simulateur, rangées sur la branche « apercu ».
   apercu:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[apercu]')
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 40
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen
-      - run: xcodegen generate
+      - run: curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o "$RUNNER_TEMP/x.zip" && unzip -q "$RUNNER_TEMP/x.zip" -d "$RUNNER_TEMP"
+      - run: '"$RUNNER_TEMP/xcodegen/bin/xcodegen" generate'
       - name: Compiler pour le simulateur
         run: |
           set -o pipefail
