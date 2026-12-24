@@ -275,7 +275,8 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
 
         let c = cos(now.pitch) * now.distance
         camera.position = SCNVector3(target.x + sin(now.yaw) * c, target.y + sin(now.pitch) * now.distance, target.z + cos(now.yaw) * c)
-        camera.look(at: target)
+        // Sans verticale explicite, look(at:) repart de l’inclinaison précédente et la caméra bascule peu à peu.
+        camera.look(at: target, up: SCNVector3(0, 1, 0), localFront: SCNNode.localFront)
     }
 }
 
