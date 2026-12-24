@@ -38,6 +38,10 @@ struct MotoHero: View {
                 .buttonStyle(.borderedProminent).foregroundStyle(.black).padding(12)
         }
         .frame(height: 270)
+        .overlay(alignment: .topLeading) {
+            Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
+                .font(.footnote.bold()).foregroundStyle(.secondary).padding(12)
+        }
         .background(Color("Fond"))
         .onAppear { visible = true; moto.calm = calme }
         .onDisappear { visible = false }
