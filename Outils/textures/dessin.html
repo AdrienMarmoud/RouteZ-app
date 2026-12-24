@@ -28,9 +28,22 @@ const dessins={
    P([[.23,.93],[.53,.93],[.53,.84],[.42,.852],[.32,.878],[.226,.874]],'url(#hx)')+
    P([[.318,.846],[.340,.852],[.440,.806],[.520,.776],[.520,.756],[.430,.782]],L)+P([[.352,.822],[.440,.778],[.520,.750],[.520,.744],[.430,.768],[.345,.812]],L),
    (X,dy,s)=>txt(X(.40),dy+1.1-.884,.040,12*s,'font-family:Arial Black;font-weight:900;font-style:italic','#9a9aa0')+'Z</text>')},
- pneu(){const c=cv();c.fillStyle='#0d0d0e';c.fillRect(0,0,W,H);const n=22;c.strokeStyle='#020202';c.lineCap='round'
-   for(let i=-1;i<=n;i++)for(const s of[1,-1]){const x=(i+(s<0?.5:0))*W/n,m=H*.4865;c.lineWidth=H*.011;c.beginPath();c.moveTo(x,m+s*H*.020);c.quadraticCurveTo(x+W/n*.7,m+s*H*.07,x+W/n*1.1,m+s*H*.17);c.stroke();c.lineWidth=H*.007;c.beginPath();c.moveTo(x+W/n*.5,m+s*H*.10);c.lineTo(x+W/n*.9,m+s*H*.19);c.stroke()}
+ pneu(){const c=cv();c.fillStyle='#141416';c.fillRect(0,0,W,H);const n=22,m=H*.4865;c.fillStyle='#1b1b1d';c.fillRect(0,m-H*.20,W,H*.40);c.strokeStyle='#020202';c.lineCap='round'
+   for(let i=-1;i<=n;i++)for(const s of[1,-1]){const x=(i+(s<0?.5:0))*W/n;c.lineWidth=H*.014;c.beginPath();c.moveTo(x,m+s*H*.018);c.quadraticCurveTo(x+W/n*.7,m+s*H*.07,x+W/n*1.1,m+s*H*.17);c.stroke();c.lineWidth=H*.009;c.beginPath();c.moveTo(x+W/n*.5,m+s*H*.10);c.lineTo(x+W/n*.9,m+s*H*.19);c.stroke()}
+   c.fillStyle='#0b0b0c';for(const v of[.095,.225,.748,.878])c.fillRect(0,H*v-2,W,4)
+   c.textAlign='center';c.textBaseline='middle';for(const[v,a,b]of[[.160,1,-1],[.813,-1,1]])for(let i=0;i<4;i++){c.save();c.translate((i+.5)*W/4,H*v);c.scale(a,b);c.fillStyle='#3c3c40';c.font=`900 ${H*.050}px Arial Black`;c.fillText(i%2?'RADIAL · TUBELESS':'SPORT ZR17',0,0);c.restore()}
    },
+ compteur(){svg('0 0 1280 600',`<rect width="1280" height="600" rx="18" fill="#050607"/><g font-family="Bahnschrift" fill="#f2f5f7">
+   <path d="M90,470 A330,330 0 0 1 700,250" fill="none" stroke="#23282c" stroke-width="54"/><path d="M90,470 A330,330 0 0 1 330,205" fill="none" stroke="#a6dc0c" stroke-width="54"/><path d="M642,212 A330,330 0 0 1 700,250" fill="none" stroke="#d3191f" stroke-width="54"/>
+   ${[1,2,3,4,5,6,7,8,9,10,11,12].map(i=>{const a=(200-i*13.2)*Math.PI/180;return`<text x="${400+258*Math.cos(a)}" y="${440-258*Math.sin(a)*.93}" font-size="34" text-anchor="middle" fill="#aeb6bc">${i}</text>`}).join('')}
+   <text x="420" y="500" font-size="215" font-weight="700" text-anchor="middle">0</text><text x="545" y="500" font-size="40" fill="#aeb6bc">km/h</text>
+   <rect x="800" y="70" width="180" height="210" rx="20" fill="#14181b" stroke="#a6dc0c" stroke-width="5"/><text x="890" y="245" font-size="205" font-weight="700" text-anchor="middle" fill="#a6dc0c">N</text>
+   <text x="1020" y="125" font-size="58">20:20</text><text x="1020" y="195" font-size="46" fill="#aeb6bc">18 °C</text><text x="1020" y="262" font-size="42" fill="#aeb6bc">KTRC 1</text>
+   <text x="800" y="365" font-size="40" fill="#aeb6bc">ODO</text><text x="1235" y="365" font-size="50" text-anchor="end">Z900</text><path d="M800,390H1240M800,480H1240" stroke="#2b3136" stroke-width="3"/>
+   <text x="800" y="452" font-size="40" fill="#aeb6bc">ESSENCE</text>${[0,1,2,3,4,5,6].map(i=>`<rect x="${1000+i*34}" y="418" width="26" height="40" fill="${i<5?'#a6dc0c':'#23282c'}"/>`).join('')}
+   <text x="800" y="545" font-size="40" fill="#aeb6bc">MODE</text><text x="1235" y="545" font-size="50" text-anchor="end">SPORT</text></g>`)},
+ plaque(){svg('0 0 340 224',`<rect width="340" height="224" rx="12" fill="#e9e9e4"/><rect x="0" width="40" height="224" rx="12" fill="#1c3f94"/><rect x="300" width="40" height="224" rx="12" fill="#1c3f94"/><rect x="5" y="5" width="330" height="214" rx="9" fill="none" stroke="#15151a" stroke-width="3"/>
+   <g font-family="Bahnschrift" font-weight="700" text-anchor="middle" fill="#111114"><text x="170" y="104" font-size="98">Z</text><text x="170" y="196" font-size="98" textLength="190">900</text></g><text x="20" y="200" font-size="24" font-family="Arial" font-weight="700" text-anchor="middle" fill="#fff">F</text>`)},
  carbone(){const c=cv(),k=W/8;for(let i=0;i<8;i++)for(let j=0;j<8;j++){const h=((i+j)>>1)%2,g=c.createLinearGradient(i*k,j*k,h?(i+1)*k:i*k,h?j*k:(j+1)*k);g.addColorStop(0,h?'#2c2a29':'#121213');g.addColorStop(.5,h?'#3b3836':'#1b1a1b');g.addColorStop(1,h?'#2a2827':'#111112');c.fillStyle=g;c.fillRect(i*k,j*k,k+1,k+1)}},
  etiquette(){svg('0 0 400 200',`<rect width="400" height="200" fill="#0a0a0b"/><rect x="6" y="6" width="388" height="188" fill="none" stroke="#b3151b" stroke-width="5"/>
    <text x="200" y="118" text-anchor="middle" textLength="250" lengthAdjust="spacingAndGlyphs" font-size="128" style="font-family:Arial Black;font-weight:900" fill="#fff">SC</text>
