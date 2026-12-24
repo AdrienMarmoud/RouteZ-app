@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -26,8 +26,8 @@ jobs:
   # Captures d'écran dans le simulateur, rangées sur la branche « apercu ».
   apercu:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[apercu]')
-    runs-on: macos-15
-    timeout-minutes: 25
+    runs-on: macos-15-intel
+    timeout-minutes: 40
     permissions:
       contents: write
     steps:
@@ -38,7 +38,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project RouteZ.xcodeproj -scheme RouteZ -configuration Release \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build | tail -40
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO build | tail -40
       - run: bash Outils/captures.sh build/Build/Products/Release-iphonesimulator/RouteZ.app captures
       - name: Ranger les captures
         if: always()
