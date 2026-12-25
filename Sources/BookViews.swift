@@ -123,6 +123,7 @@ struct FillForm: View {
     }
 }
 
+/// Connexion, journal, réglages et sauvegarde, ouverts depuis le tableau de bord.
 struct BikeView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var bike: Bike
@@ -133,49 +134,46 @@ struct BikeView: View {
                          ("Écrou d'axe arrière", "110 Nm"), ("Huile", "10W-40 JASO MA"), ("Bougies", "NGK CR9EIA-9")]
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section { MotoHero().listRowInsets(EdgeInsets()) }
-                DirectSection()
-                Section {
-                    NavigationLink { ScannerView() } label: { Label("Scanner la moto", systemImage: "dot.radiowaves.left.and.right").font(.headline) }
-                } footer: { Text("Affiche tout ce que la moto envoie en Bluetooth.") }
-                Section {
-                    LabeledContent("État", value: bike.state)
-                    if bike.scanning { Radar() }
-                    if let tableau = bike.tableau { LabeledContent("Tableau de bord", value: tableau.rawValue) }
-                    if bike.connected != nil {
-                        Button("Déconnecter", role: .destructive) { bike.disconnect() }
-                    } else {
-                        Button(bike.scanning ? "Recherche…" : "Chercher ma moto") { bike.scan() }.disabled(bike.scanning)
-                        ForEach(bike.found) { f in Button(f.name) { bike.connect(f) }.cascade(0) }
-                    }
-                } header: { Text("Connexion") } footer: {
-                    Text("L'appli ne change aucun réglage de la moto. À connecter à l'arrêt, contact mis, Rideology fermée.")
+        List {
+            DirectSection()
+            Section {
+                NavigationLink { ScannerView() } label: { Label("Scanner la moto", systemImage: "dot.radiowaves.left.and.right").font(.headline) }
+            } footer: { Text("Affiche tout ce que la moto envoie en Bluetooth.") }
+            Section {
+                LabeledContent("État", value: bike.state)
+                if bike.scanning { Radar() }
+                if let tableau = bike.tableau { LabeledContent("Tableau de bord", value: tableau.rawValue) }
+                if bike.connected != nil {
+                    Button("Déconnecter", role: .destructive) { bike.disconnect() }
+                } else {
+                    Button(bike.scanning ? "Recherche…" : "Chercher ma moto") { bike.scan() }.disabled(bike.scanning)
+                    ForEach(bike.found) { f in Button(f.name) { bike.connect(f) }.cascade(0) }
                 }
-                if !bike.log.isEmpty {
-                    Section {
-                        ForEach(Array(bike.log.enumerated()), id: \.offset) { Text($0.element).font(.caption.monospaced()) }
-                        Button("Préparer le journal") { logFile = bike.logFile() }
-                        if let logFile { ShareLink("Partager le journal", item: logFile) }
-                        Button("Effacer le journal", role: .destructive) { bike.clearLog(); logFile = nil }
-                    } header: { Text("Journal") } footer: { Text("Le journal peut contenir le numéro de série de la moto. Ne le publie pas.") }
-                }
-                Section {
-                    TextField("KTRC, puissance…", text: $store.book.riderNotes, axis: .vertical)
-                } header: { Text("Mes réglages Rider") } footer: { Text("Un pense-bête. Les modes se changent au guidon ou dans Rideology.") }
-                Section("Fiche Z900 2020-2024") {
-                    ForEach(specs, id: \.0) { LabeledContent($0.0, value: $0.1) }
-                }
-                Section {
-                    ShareLink("Exporter le carnet", item: Store.file)
-                    Button("Restaurer un carnet") { importing = true }
-                } header: { Text("Sauvegarde") } footer: { Text("Contient l'entretien, les pleins et les résumés de sorties, sans les tracés. Restaurer remplace le carnet actuel.") }
+            } header: { Text("Connexion") } footer: {
+                Text("L'appli ne change aucun réglage de la moto. À connecter à l'arrêt, contact mis, Rideology fermée.")
             }
-            .navigationTitle("Moto")
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
-                if case .success(let url) = result { store.restore(from: url) }
+            if !bike.log.isEmpty {
+                Section {
+                    ForEach(Array(bike.log.enumerated()), id: \.offset) { Text($0.element).font(.caption.monospaced()) }
+                    Button("Préparer le journal") { logFile = bike.logFile() }
+                    if let logFile { ShareLink("Partager le journal", item: logFile) }
+                    Button("Effacer le journal", role: .destructive) { bike.clearLog(); logFile = nil }
+                } header: { Text("Journal") } footer: { Text("Le journal peut contenir le numéro de série de la moto. Ne le publie pas.") }
             }
+            Section {
+                TextField("KTRC, puissance…", text: $store.book.riderNotes, axis: .vertical)
+            } header: { Text("Mes réglages Rider") } footer: { Text("Un pense-bête. Les modes se changent au guidon ou dans Rideology.") }
+            Section("Fiche Z900 2020-2024") {
+                ForEach(specs, id: \.0) { LabeledContent($0.0, value: $0.1) }
+            }
+            Section {
+                ShareLink("Exporter le carnet", item: Store.file)
+                Button("Restaurer un carnet") { importing = true }
+            } header: { Text("Sauvegarde") } footer: { Text("Contient l'entretien, les pleins et les résumés de sorties, sans les tracés. Restaurer remplace le carnet actuel.") }
+        }
+        .navigationTitle("Connexion et réglages").navigationBarTitleDisplayMode(.inline)
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+            if case .success(let url) = result { store.restore(from: url) }
         }
     }
 }

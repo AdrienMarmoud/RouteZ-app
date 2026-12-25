@@ -8,17 +8,18 @@ struct RouteZApp: App {
     @StateObject private var store = Store()
     @StateObject private var recorder = Recorder()
     @StateObject private var bike = Bike()
-    @State private var tab = UserDefaults.standard.integer(forKey: "onglet")
+    /// Le tableau de bord de la moto (4) s'ouvre en premier.
+    @State private var tab = UserDefaults.standard.object(forKey: "onglet") == nil ? 4 : UserDefaults.standard.integer(forKey: "onglet")
     @State private var intro = !UserDefaults.standard.bool(forKey: "sansIntro")
 
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
+                Accueil(tab: $tab).tabItem { Label("Moto", systemImage: "motorcycle.fill") }.tag(4)
                 RideView().tabItem { Label("Rouler", systemImage: "location.north.fill") }.tag(0)
                 HistoryView().tabItem { Label("Sorties", systemImage: "map") }.tag(1)
                 CareView().tabItem { Label("Entretien", systemImage: "wrench.and.screwdriver") }.tag(2)
                 FuelView().tabItem { Label("Essence", systemImage: "fuelpump") }.tag(3)
-                BikeView().tabItem { Label("Moto", systemImage: "motorcycle.fill") }.tag(4)
             }
             .sensoryFeedback(.selection, trigger: tab)
             .overlay { if intro { Intro { intro = false } } }

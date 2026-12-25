@@ -21,28 +21,20 @@ struct Piece: Identifiable, Equatable {
     }
 }
 
-/// La moto en tête de l'onglet Moto. Un toucher ouvre le garage.
+/// La moto en tête du tableau de bord. Un toucher ouvre le garage.
 struct MotoHero: View {
+    @Binding var garage: Bool
     @StateObject private var moto = MotoScene()
     @State private var visible = false
-    @State private var garage = false
     @Environment(\.accessibilityReduceMotion) private var calme
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
+        ZStack {
             MotoVue(moto: moto, active: visible && !garage && phase == .active) { _ in garage = true }
                 .opacity(moto.ready ? 1 : 0).animation(.easeOut(duration: 0.6), value: moto.ready)
-            if !moto.ready { LogoAnime(width: 90).frame(maxWidth: .infinity, maxHeight: .infinity) }
-            Button { garage = true } label: { Label("Garage 3D", systemImage: "cube.transparent").font(.subheadline.bold()) }
-                .buttonStyle(.borderedProminent).foregroundStyle(.black).padding(12)
+            if !moto.ready { LogoAnime(width: 90) }
         }
-        .frame(height: 270)
-        .overlay(alignment: .topLeading) {
-            Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
-                .font(.footnote.bold()).foregroundStyle(.secondary).padding(12)
-        }
-        .background(Color("Fond"))
         .onAppear { visible = true; moto.calm = calme }
         .onDisappear { visible = false }
         .task {

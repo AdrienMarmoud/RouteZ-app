@@ -94,7 +94,7 @@ struct RideView: View {
                 .shadow(color: .black.opacity(0.7), radius: 18, y: -2)
                 .ignoresSafeArea(edges: .bottom)
         }
-        .overlay(alignment: .top) { Cadran(speed: recorder.speed, ignition: ignition) }
+        .overlay(alignment: .top) { Cadran(value: recorder.speed, top: 240, marks: ["0", "60", "120", "180", "240"], ignition: ignition) }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
@@ -152,7 +152,7 @@ struct RideView: View {
 }
 
 /// Chiffre et légende, alignés à gauche, au centre ou à droite.
-private struct Mesure: View {
+struct Mesure: View {
     let value: String, label: String
     var side: HorizontalAlignment = .leading
     var body: some View {
@@ -168,7 +168,7 @@ private struct Mesure: View {
 }
 
 /// Bouton secondaire, de la même hauteur que BoutonVif.
-private struct BoutonSombre: ButtonStyle {
+struct BoutonSombre: ButtonStyle {
     var color = Color.white
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.headline).foregroundStyle(color)
@@ -178,7 +178,7 @@ private struct BoutonSombre: ButtonStyle {
 }
 
 /// Fond du tableau de bord : le haut est un arc de cercle aussi large que l'écran.
-private struct Dome: Shape {
+struct Dome: Shape {
     static func radius(_ width: CGFloat) -> CGFloat { width * 0.68 }
     /// Hauteur de l'arc entre le bord de l'écran et le sommet.
     static func rise(_ width: CGFloat) -> CGFloat {
@@ -198,16 +198,18 @@ private struct Dome: Shape {
     }
 }
 
-/// Compteur de 0 à 240 km/h le long du dôme. L'arc balaie jusqu'au bout à l'allumage, comme sur la moto.
-private struct Cadran: View {
-    let speed: Double
+/// Compteur le long du dôme : vitesse dans Rouler, régime dans le tableau de bord. L'arc balaie jusqu'au bout à l'allumage, comme sur la moto.
+struct Cadran: View {
+    let value: Double, top: Double
+    /// Cinq repères, de zéro au maximum.
+    let marks: [String]
     let ignition: Int
     @State private var sweep = 0.0
     @Environment(\.accessibilityReduceMotion) private var calme
-    private let top = 240.0, span = 84.0, inset: CGFloat = 13
+    private let span = 84.0, inset: CGFloat = 13
 
     var body: some View {
-        let f = max(sweep, min(1, speed / top))
+        let f = max(sweep, min(1, value / top))
         GeometryReader { g in
             let radius = Dome.radius(g.size.width)
             ZStack {
@@ -226,7 +228,7 @@ private struct Cadran: View {
                     let part = Double(i) / 12, major = i % 3 == 0
                     VStack(spacing: 3) {
                         Capsule().fill(.white.opacity(part <= f ? 0.95 : 0.35)).frame(width: 2, height: major ? 9 : 5)
-                        if major { Text("\(i * 20)").font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(part <= f ? 0.95 : 0.55)) }
+                        if major { Text(marks[i / 3]).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(part <= f ? 0.95 : 0.55)) }
                     }
                     .frame(height: 30, alignment: .top)
                     .offset(y: -radius + inset + 24)
@@ -235,7 +237,7 @@ private struct Cadran: View {
             }
             .frame(width: radius * 2, height: radius * 2)
             .position(x: g.size.width / 2, y: radius)
-            .animation(.smooth(duration: 0.6), value: speed)
+            .animation(.smooth(duration: 0.6), value: value)
         }
         .allowsHitTesting(false).accessibilityHidden(true)
         .task(id: ignition) {
