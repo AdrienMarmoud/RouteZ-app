@@ -16,9 +16,9 @@ struct FuelView: View {
                 Section {
                     HStack(alignment: .top) {
                         if let c = store.fuelReading?.consumption {
-                            Figure(value: String(format: "%.1f", c), label: "L/100 km, moto")
+                            Figure(value: String(format: "%.1f", c), label: "L/100 moto")
                         }
-                        if let c = store.consumption { Figure(value: String(format: "%.1f", c), label: "L/100 km, pleins") }
+                        if let c = store.consumption { Figure(value: String(format: "%.1f", c), label: "L/100 pleins") }
                         if let r = store.range { Figure(value: "\(Int(r))", label: "km restants") }
                         Figure(value: "\(Int(store.book.fills.map(\.price).reduce(0, +))) €", label: "dépensés")
                     }
