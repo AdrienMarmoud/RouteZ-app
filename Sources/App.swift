@@ -31,7 +31,7 @@ struct RouteZApp: App {
                 Button("OK") {}
             } message: { Text(store.problem ?? "") }
             .onAppear {
-                recorder.onSpeed = { [weak moto = bike] in moto?.noteSpeed($0) }
+                recorder.onPoint = { [weak moto = bike] in moto?.note(speed: $0, lean: $1) }
                 if UserDefaults.standard.bool(forKey: "direct") { bike.demo() }
             }
             .task {

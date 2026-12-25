@@ -50,5 +50,5 @@ Confirmés par rapport à Rideology : compteur, trips, temps. Le régime suit le
 `Bike.swift` n'envoie que `02` et `01` (type `Demande`), après un appui sur « Lire en direct ». N'ajoute aucun autre message sans l'accord d'Adrien :
 `05` règle l'heure, `13` envoie le nom du téléphone, et le rôle de `14` est inconnu.
 
-`Capture.swift` (écran « Scanner la moto ») montre toutes les trames et guide une capture à l'arrêt. Pendant une sortie en direct, la vitesse GPS
-est notée dans le journal, sans la position, pour retrouver les octets de vitesse et de rapport.
+`Capture.swift` (écran « Scanner la moto ») montre toutes les trames et guide une capture à l'arrêt. Pendant une sortie en direct, la vitesse et l'angle
+estimés au GPS sont notés dans le journal, sans la position, pour retrouver les octets de vitesse et de rapport.

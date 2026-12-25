@@ -190,6 +190,7 @@ struct BikeView: View {
                         ForEach(Array(bike.log.enumerated()), id: \.offset) { Text($0.element).font(.caption.monospaced()) }
                         Button("Préparer le journal") { logFile = bike.logFile() }
                         if let logFile { ShareLink("Partager le journal", item: logFile) }
+                        Button("Effacer le journal", role: .destructive) { bike.clearLog(); logFile = nil }
                     } header: { Text("Journal") } footer: { Text("Le journal peut contenir le numéro de série de la moto. Ne le publie pas.") }
                 }
                 Section {

@@ -10,8 +10,8 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published private(set) var lean = 0.0
     @Published var denied = false
 
-    /// Appelé à chaque vitesse GPS (km/h) pendant une sortie.
-    var onSpeed: ((Double) -> Void)?
+    /// Appelé à chaque point GPS d'une sortie : vitesse (km/h) et angle estimé (degrés).
+    var onPoint: ((Double, Double) -> Void)?
 
     private let manager = CLLocationManager()
     private var last: CLLocation?
@@ -94,7 +94,6 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
         for l in locations where l.horizontalAccuracy >= 0 && l.horizontalAccuracy < 30 && l.timestamp >= r.start {
             let v = max(0, l.speed)
             speed = v * 3.6
-            onSpeed?(speed)
             if let p = last {
                 let dt = l.timestamp.timeIntervalSince(p.timestamp)
                 guard dt > 0 else { continue }
@@ -114,6 +113,7 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
             }
             r.maxSpeed = max(r.maxSpeed, v * 3.6)
             last = l
+            onPoint?(speed, lean)
             points.append(Point(lat: l.coordinate.latitude, lon: l.coordinate.longitude, alt: l.altitude, speed: v * 3.6, time: l.timestamp))
             if points.count % 30 == 0 { ride = r; writeDraft() }
         }

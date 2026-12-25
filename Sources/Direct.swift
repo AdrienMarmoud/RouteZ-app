@@ -33,7 +33,7 @@ struct DirectSection: View {
             }
             if let note = bike.liveNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
         } header: { Text("En direct") } footer: {
-            Text(bike.live ? "Vitesse, rapport, gaz et angle arriveront quand ils seront décodés."
+            Text(bike.live ? "Pour trouver la vitesse, le rapport, les gaz et l'angle : démarre aussi une sortie dans l'onglet Rouler, range le téléphone, roule, puis partage le journal plus bas."
                  : bike.canRead ? "RouteZ demandera à la moto ses infos, comme Rideology. Aucun réglage n'est modifié. Premier essai à l'arrêt, dehors."
                  : "Connecte d'abord ta moto, juste en dessous.")
         }

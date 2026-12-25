@@ -23,6 +23,9 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     @Published private(set) var canRead = false
 
     private var lines: [String] = []
+    /// Lignes pas encore écrites sur le disque.
+    private var unsaved: [String] = []
+    private static var journal: URL { Store.folder.appendingPathComponent("journal-moto.txt") }
     private var counts: [String: Flux] = [:]
     private var refreshing = false
     private var latest = Infos()
@@ -32,6 +35,15 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     private var askedCounters = false
     private var central: CBCentralManager?
     private var wantsScan = false
+
+    override init() {
+        super.init()
+        // Le journal survit à la fermeture de l'appli.
+        if let text = try? String(contentsOf: Self.journal, encoding: .utf8) {
+            lines = text.split(separator: "\n").map(String.init)
+            log = Array(lines.suffix(40))
+        }
+    }
 
     func scan() {
         found = []
@@ -58,8 +70,6 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     func connect(_ f: Found) {
         stopScan()
         state = "Connexion à \(f.name)"
-        lines = []
-        log = []
         flux = []
         counts = [:]
         tableau = nil
@@ -67,7 +77,7 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
         liveNote = nil
         latest = Infos()
         infos = latest
-        write("Appareil \(f.name)")
+        write("=== \(Date().formatted(date: .numeric, time: .shortened)) Appareil \(f.name)")
         connected = f.peripheral
         f.peripheral.delegate = self
         central?.connect(f.peripheral)
@@ -125,9 +135,9 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
         canRead = tableau == .ancien1 && channel != nil && Self.reponses.isSubset(of: listening)
     }
 
-    /// Vitesse GPS notée dans le journal pendant une sortie, pour retrouver où la moto donne la sienne. Jamais la position.
-    func noteSpeed(_ kmh: Double) {
-        if live { write("GPS \(String(format: "%.1f", kmh)) km/h") }
+    /// Vitesse et angle estimés au GPS, notés dans le journal pendant une sortie pour retrouver où la moto donne les siens. Jamais la position.
+    func note(speed: Double, lean: Double) {
+        if live { write("GPS \(String(format: "%.1f", speed)) km/h, angle \(String(format: "%.1f", lean))") }
     }
 
     /// Repère posé pendant la capture guidée, pour savoir ce que faisait la moto à cet instant.
@@ -136,8 +146,35 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     private func write(_ line: String) {
         lines.append("\(Date().formatted(.iso8601.time(includingFractionalSeconds: true))) \(line)")
         // Le début (services, premiers repères) est gardé : au-delà, seules les trames du milieu partent.
-        if lines.count > 60_000 { lines.removeSubrange(2_000..<12_000) }
+        if lines.count > 60_000 {
+            lines.removeSubrange(2_000..<12_000)
+            unsaved = []
+            try? (lines.joined(separator: "\n") + "\n").write(to: Self.journal, atomically: true, encoding: .utf8)
+        } else {
+            unsaved.append(lines[lines.count - 1])
+            if unsaved.count >= 50 { save() }
+        }
         refresh()
+    }
+
+    private func save() {
+        guard !unsaved.isEmpty else { return }
+        let data = Data((unsaved.joined(separator: "\n") + "\n").utf8)
+        unsaved = []
+        if let handle = try? FileHandle(forWritingTo: Self.journal) {
+            defer { try? handle.close() }
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: data)
+        } else {
+            try? data.write(to: Self.journal)
+        }
+    }
+
+    func clearLog() {
+        lines = []
+        unsaved = []
+        log = []
+        try? FileManager.default.removeItem(at: Self.journal)
     }
 
     /// La moto peut envoyer des dizaines de trames par seconde : l'écran est rafraîchi au plus trois fois par seconde.
@@ -197,6 +234,7 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
         state = "Connexion échouée"
         write("Échec : \(error?.localizedDescription ?? "inconnu")")
+        save()
         stopLive()
         connected = nil
     }
@@ -204,6 +242,7 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         state = "Déconnecté"
         write("Déconnecté : \(error?.localizedDescription ?? "normal")")
+        save()
         stopLive()
         connected = nil
     }

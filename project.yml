@@ -12,12 +12,12 @@ targets:
       path: Info.plist
       properties:
         CFBundleDisplayName: RouteZ
-        CFBundleShortVersionString: "1.4"  # à augmenter à chaque mise à jour, affiché dans l'onglet Moto
-        CFBundleVersion: "4"
+        CFBundleShortVersionString: "1.5"  # à augmenter à chaque mise à jour, affiché dans l'onglet Moto
+        CFBundleVersion: "5"
         UILaunchScreen:
           UIColorName: Fond
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIBackgroundModes: [location]
+        UIBackgroundModes: [location, bluetooth-central]
         NSLocationWhenInUseUsageDescription: Pour enregistrer tes sorties et retrouver ta moto.
         NSBluetoothAlwaysUsageDescription: Pour se connecter à ta moto.
     settings:
