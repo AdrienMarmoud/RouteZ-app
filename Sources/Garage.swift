@@ -21,31 +21,6 @@ struct Piece: Identifiable, Equatable {
     }
 }
 
-/// La moto en tête du tableau de bord. Un toucher ouvre le garage.
-struct MotoHero: View {
-    @Binding var garage: Bool
-    @StateObject private var moto = MotoScene()
-    @State private var visible = false
-    @Environment(\.accessibilityReduceMotion) private var calme
-    @Environment(\.scenePhase) private var phase
-
-    var body: some View {
-        ZStack {
-            MotoVue(moto: moto, active: visible && !garage && phase == .active) { _ in garage = true }
-                .opacity(moto.ready ? 1 : 0).animation(.easeOut(duration: 0.6), value: moto.ready)
-            if !moto.ready { LogoAnime(width: 90) }
-        }
-        .onAppear { visible = true; moto.calm = calme }
-        .onDisappear { visible = false }
-        .task {
-            await moto.load()
-            if UserDefaults.standard.bool(forKey: "garage") { garage = true }
-        }
-        .fullScreenCover(isPresented: $garage) { Garage() }
-        .accessibilityElement(children: .contain).accessibilityLabel("Modèle 3D de ta Z900")
-    }
-}
-
 struct Garage: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss

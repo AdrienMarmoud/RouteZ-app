@@ -20,10 +20,11 @@ go() { n=$1; w=$2; shift 2; xcrun simctl launch --terminate-running-process "$DE
 }
 # Seulement le tableau de bord de la moto, si demandé.
 [ "$DIRECT" = accueil ] && {
-  go accueil 60 -sansIntro YES
-  go accueil-direct 60 -sansIntro YES -direct YES
-  go accueil-bas 60 -sansIntro YES -bas YES
-  go reglages 30 -sansIntro YES -reglages YES
+  go accueil 25 -sansIntro YES
+  go accueil-direct 25 -sansIntro YES -direct YES -enRoute YES
+  go accueil-ensuite 20 -sansIntro YES
+  go reglages 15 -sansIntro YES -reglages YES
+  go garage 40 -sansIntro YES -garage YES
   exit 0
 }
 # Les écrans sans 3D d'abord : après la moto en 3D, le simulateur peut rester figé.

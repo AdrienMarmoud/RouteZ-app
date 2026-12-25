@@ -73,6 +73,14 @@ struct Book: Codable {
     var riderNotes = ""
     var fuelReading: FuelReading?
     var reminderReading: ReminderReading?
+    var lastInfos: LastInfos?
+}
+
+/// Derniers compteurs lus sur la moto, pour le tableau de bord quand elle est déconnectée.
+struct LastInfos: Codable {
+    var odometer: Int, tripA: Double
+    var tripB: Double?, minutes: Int?, volts: Double?
+    var date = Date()
 }
 
 final class Store: ObservableObject {
@@ -199,6 +207,13 @@ final class Store: ObservableObject {
 
     /// Garde la dernière jauge et les échéances lues, sans réécrire le carnet à chaque trame.
     func note(_ infos: Infos) {
+        // Une connexion remet `infos` à zéro : ne rien écrire tant que les compteurs ne sont pas relus.
+        if let km = infos.odometer, let trip = infos.tripA {
+            let old = book.lastInfos
+            if Date().timeIntervalSince(old?.date ?? .distantPast) > 60 || (old?.volts == nil && infos.volts != nil) {
+                book.lastInfos = LastInfos(odometer: km, tripA: trip, tripB: infos.tripB, minutes: infos.minutes, volts: infos.volts)
+            }
+        }
         if let r = infos.reminders, book.reminderReading?.reminders != r || Date().timeIntervalSince(book.reminderReading?.date ?? .distantPast) > 3600 {
             book.reminderReading = ReminderReading(reminders: r, odometer: infos.odometer)
         }
