@@ -22,6 +22,7 @@ struct Infos: Equatable {
     var fuelBars: Int?
     var consumption: Double?
     var rawTemperature: Int?
+    var reminders: Reminders?
 
     /// Lit une trame. Renvoie faux si elle n'est pas reconnue.
     @discardableResult mutating func read(_ data: Data) -> Bool {
@@ -45,9 +46,36 @@ struct Infos: Equatable {
             odometer = big(4, 3)
             rawTemperature = Int(b[8])
             volts = Double(b[11]) / 10
+        case (0x07, 14):
+            reminders = Reminders(serviceKm: big(5, 3), serviceDate: Reminders.day(b[2], b[3], b[4]),
+                                  oilKmLeft: Int(b[11]) * 50, oilDate: Reminders.day(b[8], b[9], b[10]))
         default:
             return false
         }
         return true
     }
+}
+
+/// Échéances programmées dans le tableau de bord, souvent par le garage. La moto ne dit pas quels entretiens ont été faits.
+struct Reminders: Codable, Equatable {
+    var serviceKm: Int
+    var serviceDate: Date?
+    /// Kilomètres restants avant la vidange, par pas de 50.
+    var oilKmLeft: Int
+    var oilDate: Date?
+
+    /// Le jour est dans les 5 bits du bas, l'année est comptée depuis 2000.
+    static func day(_ d: UInt8, _ m: UInt8, _ y: UInt8) -> Date? {
+        let day = Int(d & 0x1F), month = Int(m)
+        guard (1...31).contains(day), (1...12).contains(month), y < 100 else { return nil }
+        return Calendar(identifier: .gregorian).date(from: DateComponents(year: 2000 + Int(y), month: month, day: day, hour: 12))
+    }
+}
+
+/// Dernière lecture des échéances de la moto, gardée dans le carnet.
+struct ReminderReading: Codable, Equatable {
+    var reminders: Reminders
+    /// Compteur de la moto au moment de la lecture.
+    var odometer: Int?
+    var date = Date()
 }

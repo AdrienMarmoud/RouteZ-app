@@ -40,6 +40,7 @@ Les réponses arrivent sur `399AAFB7…` (S) et `160C5A35…` (L) : identifiant,
 | `02` | L `01 11`, 5 fois par seconde | 2-3 régime. Le reste était à zéro à l'arrêt : sans doute vitesse, rapport, gaz, angle |
 | `02` | S `03 0C`, chaque seconde | 4-6 compteur, 8 température (échelle à trouver), 11 batterie en dixièmes de volt |
 | `01` | S `02 12` et `07 0C` | `02 12` : 2-4 compteur, 5-7 trip A et 8-10 trip B en dixièmes de km, 11-12 conso (à vérifier), 15-16 temps en minutes, 17 essence dans les 6 bits du haut (à vérifier : 6 barres lues une seule fois), 19 vitesse moyenne (à vérifier) |
+| `01` | S `07 0C` | échéances du tableau de bord : 2 jour (5 bits du bas), 3 mois, 4 année, 5-7 km de la révision ; 8 à 10 date de la vidange, 11 km restants divisés par 50. 12-13 inconnus. Confirmé avec un écran de Rideology |
 | `08` | S `04 05` | 6 batterie |
 | `09` | S `06 09` | date et heure |
 | `07` | S `08 0A` | référence du compteur |

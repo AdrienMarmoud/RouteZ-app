@@ -22,7 +22,7 @@ go() { n=$1; w=$2; shift 2; xcrun simctl launch --terminate-running-process "$DE
 go direct-essence 40 -sansIntro YES -onglet 3 -direct YES
 go direct-rouler 25 -sansIntro YES -onglet 0 -direct YES
 # La moto ensuite : le simulateur est lent, et ce qui est pris est gardé même si la suite est coupée.
-[ -n "$DIRECT" ] && { go essence 20 -sansIntro YES -onglet 3; go rouler 30 -sansIntro YES -onglet 0; go rouler-route 30 -sansIntro YES -onglet 0 -enRoute YES; go direct 90 -sansIntro YES -onglet 4 -direct YES; exit 0; }
+[ -n "$DIRECT" ] && { go essence 20 -sansIntro YES -onglet 3; go direct-entretien 20 -sansIntro YES -onglet 2 -direct YES; go rouler 30 -sansIntro YES -onglet 0; go rouler-route 30 -sansIntro YES -onglet 0 -enRoute YES; go direct 90 -sansIntro YES -onglet 4 -direct YES; exit 0; }
 go moto 25 -sansIntro YES -onglet 4
 sleep 20; shot moto-2
 go direct 25 -sansIntro YES -onglet 4 -direct YES
