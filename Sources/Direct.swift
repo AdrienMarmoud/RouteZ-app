@@ -64,24 +64,6 @@ struct Regime: View {
     }
 }
 
-/// Jauge de la moto dans l'onglet Essence, seulement quand le direct est actif.
-struct JaugeMoto: View {
-    @EnvironmentObject var bike: Bike
-    var body: some View {
-        if bike.live, let bars = bike.infos.fuelBars {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack { Text("Jauge de la moto").font(.headline); Spacer(); Text("\(bars) sur 6, à vérifier").foregroundStyle(.secondary) }
-                HStack(spacing: 5) {
-                    ForEach(0..<6, id: \.self) { i in
-                        Capsule().fill(i < bars ? (bars == 1 ? Color.red : .lime) : .white.opacity(0.12)).frame(height: 12)
-                    }
-                }
-            }
-            .accessibilityElement(children: .ignore).accessibilityLabel("Jauge de la moto").accessibilityValue("\(bars) barres sur 6")
-        }
-    }
-}
-
 /// Rappel discret dans l'onglet Rouler, seulement quand le direct est actif.
 struct DirectRow: View {
     @EnvironmentObject var bike: Bike

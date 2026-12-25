@@ -87,39 +87,6 @@ struct ServiceForm: View {
     }
 }
 
-struct FuelView: View {
-    @EnvironmentObject var store: Store
-    @State private var editing: Fill?
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Reservoir(level: store.tankLevel).listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                JaugeMoto()
-                HStack {
-                    Figure(value: store.consumption.map { String(format: "%.1f", $0) } ?? "–", label: "L/100 km")
-                    Figure(value: store.range.map { "\(Int($0))" } ?? "–", label: "km restants estimés")
-                    Figure(value: "\(Int(store.book.fills.map(\.price).reduce(0, +))) €", label: "au total")
-                }
-                if store.book.fills.isEmpty { Text("Il faut deux pleins complets pour calculer la consommation.").foregroundStyle(.secondary) }
-                ForEach(Array(store.book.fills.sorted { $0.km > $1.km }.enumerated()), id: \.element.id) { i, f in
-                    Button { editing = f } label: {
-                        VStack(alignment: .leading) {
-                            Text("\(String(format: "%.2f", f.liters)) L, \(String(format: "%.2f", f.price)) €")
-                            Text("\(f.date.formatted(date: .abbreviated, time: .omitted)), \(Int(f.km)) km\(f.full ? "" : ", partiel")")
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }.foregroundStyle(.primary).cascade(i)
-                }
-            }
-            .navigationTitle("Essence")
-            .scrollDismissesKeyboard(.immediately)
-            .toolbar { Button("Ajouter", systemImage: "plus") { editing = Fill(km: store.book.odometer) } }
-            .sheet(item: $editing) { FillForm(fill: $0) }
-        }
-    }
-}
-
 struct FillForm: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss

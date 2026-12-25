@@ -137,6 +137,7 @@ struct Vague: Shape {
 /// Réservoir rempli selon l'autonomie estimée.
 struct Reservoir: View {
     let level: Double?
+    let value: String, caption: String
     @State private var shown = 0.0
     @Environment(\.accessibilityReduceMotion) private var calme
 
@@ -146,14 +147,14 @@ struct Reservoir: View {
             RoundedRectangle(cornerRadius: 22).fill(.white.opacity(0.06))
             TimelineView(.animation(minimumInterval: 1 / 30, paused: calme || level == nil)) { t in
                 let p = calme ? 0 : t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000)
-                ZStack {
+                if level != nil { ZStack {
                     Vague(level: shown, phase: p * 1.7 + 1.5).fill(color.opacity(0.35))
                     Vague(level: shown, phase: p * 2.4).fill(color.gradient.opacity(0.85))
-                }
+                } }
             }
             VStack {
-                Text(level.map { "\(Int(($0 * 100).rounded())) %" } ?? "–").font(.system(size: 40, weight: .bold, design: .rounded))
-                Text(level == nil ? "Niveau inconnu pour l'instant" : "niveau estimé").font(.footnote)
+                Text(value).font(.system(size: 40, weight: .bold, design: .rounded))
+                Text(caption).font(.footnote)
             }.shadow(color: .black.opacity(0.6), radius: 5)
         }
         .clipShape(RoundedRectangle(cornerRadius: 22))

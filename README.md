@@ -53,3 +53,8 @@ Confirmés par rapport à Rideology : compteur, trips, temps. Le régime suit le
 
 `Capture.swift` (écran « Scanner la moto ») montre toutes les trames et guide une capture à l'arrêt. Pendant une sortie en direct, la vitesse et l'angle
 estimés au GPS sont notés dans le journal, sans la position, pour retrouver les octets de vitesse et de rapport.
+
+## Essence
+
+La jauge et la conso lues sur la moto sont gardées dans le carnet (`FuelReading`) jusqu'au plein suivant. Une barre vaut un sixième du réservoir de 17 L : c'est une hypothèse, d'où les fourchettes.
+Le prix au litre est la moyenne nationale publiée par https://data.economie.gouv.fr, demandée au plus deux fois par jour, sans envoyer de position. Un prix saisi à la main la remplace.

@@ -71,6 +71,7 @@ struct Book: Codable {
     var parkedLon: Double?
     var parkedAt: Date?
     var riderNotes = ""
+    var fuelReading: FuelReading?
 }
 
 final class Store: ObservableObject {
@@ -163,6 +164,25 @@ final class Store: ObservableObject {
     }
 
     // MARK: Essence
+
+    /// Jauge lue sur la moto, oubliée dès qu'un plein plus récent est noté.
+    var fuelReading: FuelReading? {
+        guard let r = book.fuelReading, !book.fills.contains(where: { $0.date > r.date }) else { return nil }
+        return r
+    }
+
+    /// Garde la dernière jauge lue, sans réécrire le carnet à chaque trame.
+    func note(_ infos: Infos) {
+        guard let bars = infos.fuelBars else { return }
+        if let r = book.fuelReading, r.bars == bars, r.consumption == infos.consumption, Date().timeIntervalSince(r.date) < 60 { return }
+        book.fuelReading = FuelReading(bars: bars, consumption: infos.consumption)
+    }
+
+    /// Ce qu'il manque pour remplir le réservoir.
+    var missing: Manque? {
+        if let r = fuelReading { return Manque(bars: r.bars, tank: Self.tank) }
+        return tankLevel.map { Manque(level: $0, tank: Self.tank) }
+    }
 
     /// Consommation de plein à plein, en L/100 km.
     var consumption: Double? {
