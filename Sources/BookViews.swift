@@ -168,6 +168,7 @@ struct BikeView: View {
         NavigationStack {
             List {
                 Section { MotoHero().listRowInsets(EdgeInsets()) }
+                DirectSection()
                 Section {
                     NavigationLink { ScannerView() } label: { Label("Scanner la moto", systemImage: "dot.radiowaves.left.and.right").font(.headline) }
                 } footer: { Text("Affiche tout ce que la moto envoie en Bluetooth.") }
@@ -182,7 +183,7 @@ struct BikeView: View {
                         ForEach(bike.found) { f in Button(f.name) { bike.connect(f) }.cascade(0) }
                     }
                 } header: { Text("Connexion") } footer: {
-                    Text("Lecture seule : l'appli écoute la moto sans changer ses réglages. À utiliser à l'arrêt, contact mis, Rideology fermée.")
+                    Text("L'appli ne change aucun réglage de la moto. À connecter à l'arrêt, contact mis, Rideology fermée.")
                 }
                 if !bike.log.isEmpty {
                     Section {

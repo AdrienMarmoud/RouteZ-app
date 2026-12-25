@@ -72,7 +72,7 @@ struct ScannerView: View {
                 }
                 LabeledContent("Trames reçues", value: "\(bike.flux.map(\.count).reduce(0, +))")
             } footer: {
-                Text("Moto à l'arrêt, sur la béquille, contact mis, Rideology fermée. L'appli écoute seulement, elle n'envoie rien à la moto.")
+                Text("Moto à l'arrêt, sur la béquille, contact mis, Rideology fermée. Ce scanner écoute sans rien envoyer.")
             }
             if !bike.flux.isEmpty {
                 Section {

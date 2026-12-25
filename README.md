@@ -30,6 +30,25 @@ Lancer le workflow à la main (ou mettre `[apercu]` dans le message d'envoi) ajo
 Deux protocoles Rideology existent :
 
 - **Z900 2025 et après (BLE5)** : décodé, voir https://github.com/Darthbob/kawa-nav/blob/HEAD/docs/PROTOCOL.md (GPL-3.0 : s'en servir comme documentation, sans copier de code).
-- **Z900 2020-2024** : seuls les services et caractéristiques sont connus (même page, « Meters before BLE5 »). Le sens des trames n'est publié nulle part à notre connaissance.
+- **Z900 2020-2024 (type 1)** : relevé sur une Z900 2020 en enregistrant Rideology le 25/12/2026. Décodage dans `Infos.swift`.
 
-Il faut confirmer le protocole par des captures avant d'ajouter la moindre écriture.
+La moto reste muette tant qu'on ne lui demande rien. Une demande fait 20 octets, `XX` puis des zéros, écrits avec réponse sur `40E288BD…`.
+Les réponses arrivent sur `399AAFB7…` (S) et `160C5A35…` (L) : identifiant, longueur, contenu.
+
+| Demande | Réponse | Contenu, positions comptées depuis 0 |
+|---|---|---|
+| `02` | L `01 11`, 5 fois par seconde | 2-3 régime. Le reste était à zéro à l'arrêt : sans doute vitesse, rapport, gaz, angle |
+| `02` | S `03 0C`, chaque seconde | 4-6 compteur, 8 température (échelle à trouver), 11 batterie en dixièmes de volt |
+| `01` | S `02 12` et `07 0C` | `02 12` : 2-4 compteur, 5-7 trip A et 8-10 trip B en dixièmes de km, 11-12 conso (à vérifier), 15-16 temps en minutes, 19 vitesse moyenne (à vérifier) |
+| `08` | S `04 05` | 6 batterie |
+| `09` | S `06 09` | date et heure |
+| `07` | S `08 0A` | référence du compteur |
+| `06` | S `05 07` | sans doute des réglages |
+
+Confirmés par rapport à Rideology : compteur, trips, temps. Le régime suit les coups de gaz, et la tension passe de 12,3 à 14,6 V moteur tournant.
+
+`Bike.swift` n'envoie que `02` et `01` (type `Demande`), après un appui sur « Lire en direct ». N'ajoute aucun autre message sans l'accord d'Adrien :
+`05` règle l'heure, `13` envoie le nom du téléphone, et le rôle de `14` est inconnu.
+
+`Capture.swift` (écran « Scanner la moto ») montre toutes les trames et guide une capture à l'arrêt. Pendant une sortie en direct, la vitesse GPS
+est notée dans le journal, sans la position, pour retrouver les octets de vitesse et de rapport.

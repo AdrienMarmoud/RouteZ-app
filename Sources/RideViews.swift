@@ -31,6 +31,7 @@ struct RideView: View {
                     Figure(value: duration(recorder.ride?.moving ?? 0), label: "en roulant")
                     Figure(value: "\(Int(abs(recorder.lean)))°", label: "angle estimé")
                 }
+                DirectRow()
                 if recorder.recovered { Text("Une sortie interrompue a été retrouvée.").font(.footnote) }
                 HStack {
                     if recorder.running || recorder.recovered {

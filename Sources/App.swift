@@ -30,6 +30,10 @@ struct RouteZApp: App {
             .alert("Problème", isPresented: Binding(get: { store.problem != nil }, set: { if !$0 { store.problem = nil } })) {
                 Button("OK") {}
             } message: { Text(store.problem ?? "") }
+            .onAppear {
+                recorder.onSpeed = { [weak moto = bike] in moto?.noteSpeed($0) }
+                if UserDefaults.standard.bool(forKey: "direct") { bike.demo() }
+            }
             .task {
                 guard !UserDefaults.standard.bool(forKey: "apercu") else { return }
                 _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])

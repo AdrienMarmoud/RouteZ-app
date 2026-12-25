@@ -2,6 +2,10 @@ name: Construire l'appli
 on:
   push:
   workflow_dispatch:
+    inputs:
+      captures:
+        description: Branche où ranger les captures
+        default: apercu
 jobs:
   ipa:
     runs-on: macos-15-intel
@@ -42,8 +46,10 @@ jobs:
       - run: bash Outils/captures.sh build/Build/Products/Release-iphonesimulator/RouteZ.app captures
       - name: Ranger les captures
         if: always()
+        env:
+          BRANCHE: ${{ inputs.captures || 'apercu' }}
         run: |
           mkdir envoi && cp captures/* envoi/ && cd envoi
           git init -q -b apercu && git add -A
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Captures"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apercu
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "apercu:$BRANCHE"

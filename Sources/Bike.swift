@@ -2,9 +2,8 @@ import Foundation
 import Combine
 import CoreBluetooth
 
-/// Explorateur Bluetooth en LECTURE SEULE.
-/// Il liste, lit et écoute. Il n'envoie aucune commande à la moto : ne pas ajouter
-/// de writeValue tant que le protocole de la Z900 n'est pas établi par des captures.
+/// Liaison Bluetooth avec la moto. Elle liste, lit et écoute.
+/// Elle n'envoie que les deux messages de `Demande`, et seulement après un appui sur « Lire en direct ».
 final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     struct Found: Identifiable { let id: UUID; let name: String; let peripheral: CBPeripheral }
 
@@ -16,10 +15,21 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     @Published private(set) var tableau: Tableau?
     @Published private(set) var connected: CBPeripheral?
     @Published private(set) var scanning = false
+    /// Vrai entre l'appui sur « Lire en direct » et la déconnexion.
+    @Published private(set) var live = false
+    @Published private(set) var liveNote: String?
+    @Published private(set) var infos = Infos()
+    /// Le tableau est reconnu et ses deux canaux sont à l'écoute.
+    @Published private(set) var canRead = false
 
     private var lines: [String] = []
     private var counts: [String: Flux] = [:]
     private var refreshing = false
+    private var latest = Infos()
+    private var channel: CBCharacteristic?
+    private var listening = Set<CBUUID>()
+    private var timer: Timer?
+    private var askedCounters = false
     private var central: CBCentralManager?
     private var wantsScan = false
 
@@ -53,6 +63,10 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
         flux = []
         counts = [:]
         tableau = nil
+        stopLive()
+        liveNote = nil
+        latest = Infos()
+        infos = latest
         write("Appareil \(f.name)")
         connected = f.peripheral
         f.peripheral.delegate = self
@@ -61,6 +75,59 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
 
     func disconnect() {
         if let p = connected { central?.cancelPeripheralConnection(p) }
+    }
+
+    // MARK: Direct
+
+    private static let demandes = CBUUID(string: "40E288BD-B367-4C4A-A5F7-B4DFF69F09E7")
+    private static let reponses: Set<CBUUID> = [CBUUID(string: "399AAFB7-4ED7-4334-8A9B-4075D9160FE3"), CBUUID(string: "160C5A35-EE8C-4141-87A3-A4632FA62B84")]
+
+    func startLive() {
+        guard canRead, !live else { return }
+        live = true
+        liveNote = nil
+        send(.direct)
+        // Le compteur et les trips changent lentement : une demande toutes les 30 secondes suffit.
+        timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.send(.compteurs) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
+            guard let self, live, latest.rpm == nil else { return }
+            liveNote = "La moto n'a pas répondu. Prépare le journal plus bas et envoie-le."
+        }
+    }
+
+    private func stopLive() {
+        timer?.invalidate()
+        timer = nil
+        live = false
+        canRead = false
+        askedCounters = false
+        channel = nil
+        listening = []
+    }
+
+    private func send(_ demande: Demande) {
+        guard live, let p = connected, p.state == .connected, let channel else { return }
+        write("ENVOI \(demande.data.map { String(format: "%02X", $0) }.joined(separator: " "))")
+        p.writeValue(demande.data, for: channel, type: .withResponse)
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        if let error {
+            write("Envoi refusé : \(error.localizedDescription)")
+            liveNote = "La moto a refusé la demande. Prépare le journal plus bas et envoie-le."
+        } else if latest.tripA == nil, timer != nil, !askedCounters {
+            askedCounters = true
+            send(.compteurs)
+        }
+    }
+
+    private func checkReady() {
+        canRead = tableau == .ancien1 && channel != nil && Self.reponses.isSubset(of: listening)
+    }
+
+    /// Vitesse GPS notée dans le journal pendant une sortie, pour retrouver où la moto donne la sienne. Jamais la position.
+    func noteSpeed(_ kmh: Double) {
+        if live { write("GPS \(String(format: "%.1f", kmh)) km/h") }
     }
 
     /// Repère posé pendant la capture guidée, pour savoir ce que faisait la moto à cet instant.
@@ -81,6 +148,7 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
             guard let self else { return }
             refreshing = false
             log = Array(lines.suffix(40))
+            if infos != latest { infos = latest }
             flux = counts.values.sorted { $0.id < $1.id }
         }
     }
@@ -88,6 +156,18 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     func logFile() -> URL? {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("journal-moto.txt")
         do { try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8); return url } catch { return nil }
+    }
+
+    /// Captures automatiques : de vraies trames enregistrées, sans moto.
+    func demo() {
+        for hex in ["01110D66000000000000000000000000000000", "0212005131000718000718004100000104" + "1BFF2A", "030C0FFF005131004C000092FFFF"] {
+            let b = stride(from: 0, to: hex.count, by: 2).compactMap { i in
+                UInt8(hex.dropFirst(i).prefix(2), radix: 16)
+            }
+            latest.read(Data(b))
+        }
+        infos = latest
+        live = true
     }
 
     // MARK: Central
@@ -117,12 +197,14 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
         state = "Connexion échouée"
         write("Échec : \(error?.localizedDescription ?? "inconnu")")
+        stopLive()
         connected = nil
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         state = "Déconnecté"
         write("Déconnecté : \(error?.localizedDescription ?? "normal")")
+        stopLive()
         connected = nil
     }
 
@@ -148,6 +230,7 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
             if p.contains(.indicate) { names.append("indication") }
             if p.contains(.write) || p.contains(.writeWithoutResponse) { names.append("écriture") }
             write("  \(service.uuid) > \(c.uuid) [\(names.joined(separator: ", "))]")
+            if c.uuid == Self.demandes { channel = c; checkReady() }
             if p.contains(.read) { peripheral.readValue(for: c) }
             if p.contains(.notify) || p.contains(.indicate) { peripheral.setNotifyValue(true, for: c) }
         }
@@ -155,6 +238,8 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         write("Écoute \(characteristic.uuid) : \(error?.localizedDescription ?? (characteristic.isNotifying ? "active" : "arrêtée"))")
+        if characteristic.isNotifying { listening.insert(characteristic.uuid) } else { listening.remove(characteristic.uuid) }
+        checkReady()
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
@@ -162,6 +247,7 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
         let data = characteristic.value ?? Data()
         let hex = data.map { String(format: "%02X", $0) }.joined(separator: " ")
         write("\(characteristic.uuid) = \(hex)")
+        if Self.reponses.contains(characteristic.uuid), latest.read(data), liveNote != nil, latest.rpm != nil { liveNote = nil }
         // Une même caractéristique peut porter plusieurs trames, distinguées par leur premier octet.
         let key = "\(characteristic.uuid.uuidString.prefix(8)) \(hex.prefix(2))"
         counts[key, default: Flux(id: key)].add(data)
