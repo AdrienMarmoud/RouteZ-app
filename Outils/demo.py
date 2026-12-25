@@ -12,4 +12,4 @@ fill = lambda km, l, d: dict(id=str(uuid.uuid4()).upper(), date=now-d*86400, km=
 serv = lambda t, km, d: dict(id=str(uuid.uuid4()).upper(), task=t, date=now-d*86400, km=km, cost=0, note="")
 json.dump(dict(odometer=12650, rides=[ride("Exemple A", rid, 7200)]+[ride(f"Exemple {c}", str(uuid.uuid4()).upper(), 90000*k) for k, c in enumerate("BCD", 1)],
                fills=[fill(12000, 13, 30), fill(12260, 13.4, 20), fill(12540, 14.6, 5)],
-               services=[serv("lube", 11900, 40), serv("oil", 4000, 300), serv("slack", 12300, 20), serv("brake", 1000, 500)], riderNotes=""), open(f"{out}/carnet.json", "w"))
+               services=[serv("lube", 11900, 40), serv("oil", 4000, 300), serv("slack", 12300, 20), serv("brake", 1000, 500)], riderNotes="", parkedLat=45.7612, parkedLon=4.8478), open(f"{out}/carnet.json", "w"))
