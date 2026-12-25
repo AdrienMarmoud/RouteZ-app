@@ -95,6 +95,7 @@ struct FuelView: View {
         NavigationStack {
             List {
                 Reservoir(level: store.tankLevel).listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                JaugeMoto()
                 HStack {
                     Figure(value: store.consumption.map { String(format: "%.1f", $0) } ?? "–", label: "L/100 km")
                     Figure(value: store.range.map { "\(Int($0))" } ?? "–", label: "km restants estimés")

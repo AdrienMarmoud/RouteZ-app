@@ -3,7 +3,8 @@ import Combine
 import CoreBluetooth
 
 /// Liaison Bluetooth avec la moto. Elle liste, lit et écoute.
-/// Elle n'envoie que les deux messages de `Demande`, et seulement après un appui sur « Lire en direct ».
+/// Elle n'envoie que les messages de `Demande` : compteurs et direct après un appui sur « Lire en direct »,
+/// réglages après un appui sur un mode dans le scanner. Aucun ne change un réglage.
 final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     struct Found: Identifiable { let id: UUID; let name: String; let peripheral: CBPeripheral }
 
@@ -103,6 +104,13 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
             guard let self, live, latest.rpm == nil else { return }
             liveNote = "La moto n'a pas répondu. Prépare le journal plus bas et envoie-le."
         }
+    }
+
+    /// Lit les réglages pendant que la moto est dans un mode connu, pour retrouver où ce mode est écrit.
+    func readSettings(mode: String) {
+        guard live else { return }
+        mark("MODE \(mode)")
+        send(.reglages)
     }
 
     private func stopLive() {

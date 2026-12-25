@@ -22,6 +22,7 @@ struct DirectSection: View {
                     Button("Recopier le compteur dans Entretien") { store.book.odometer = Double(km) }
                 }
                 DisclosureGroup("À vérifier avec le tableau de bord") {
+                    LabeledContent("Essence", value: bike.infos.fuelBars.map { "\($0) barres sur 6" } ?? "–")
                     LabeledContent("Vitesse moyenne", value: bike.infos.averageSpeed.map { "\($0) km/h" } ?? "–")
                     LabeledContent("Conso moyenne", value: bike.infos.consumption.map { String(format: "%.1f L/100 km", $0) } ?? "–")
                     LabeledContent("Température (valeur brute)", value: bike.infos.rawTemperature.map { "\($0)" } ?? "–")
@@ -60,6 +61,24 @@ struct Regime: View {
             }.frame(height: 12)
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("Régime moteur").accessibilityValue("\(rpm ?? 0) tours par minute")
+    }
+}
+
+/// Jauge de la moto dans l'onglet Essence, seulement quand le direct est actif.
+struct JaugeMoto: View {
+    @EnvironmentObject var bike: Bike
+    var body: some View {
+        if bike.live, let bars = bike.infos.fuelBars {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack { Text("Jauge de la moto").font(.headline); Spacer(); Text("\(bars) sur 6, à vérifier").foregroundStyle(.secondary) }
+                HStack(spacing: 5) {
+                    ForEach(0..<6, id: \.self) { i in
+                        Capsule().fill(i < bars ? (bars == 1 ? Color.red : .lime) : .white.opacity(0.12)).frame(height: 12)
+                    }
+                }
+            }
+            .accessibilityElement(children: .ignore).accessibilityLabel("Jauge de la moto").accessibilityValue("\(bars) barres sur 6")
+        }
     }
 }
 

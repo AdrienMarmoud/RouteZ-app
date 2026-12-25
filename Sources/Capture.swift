@@ -48,6 +48,7 @@ struct ScannerView: View {
 
     @EnvironmentObject var bike: Bike
     @State private var done = Set<Int>()
+    @State private var modes = Set<String>()
     @State private var current: Int?
     @State private var left = 0
     @State private var odometer = ""
@@ -72,7 +73,7 @@ struct ScannerView: View {
                 }
                 LabeledContent("Trames reçues", value: "\(bike.flux.map(\.count).reduce(0, +))")
             } footer: {
-                Text("Moto à l'arrêt, sur la béquille, contact mis, Rideology fermée. Ce scanner écoute sans rien envoyer.")
+                Text("Moto à l'arrêt, sur la béquille, contact mis, Rideology fermée. L'écoute n'envoie rien.")
             }
             if !bike.flux.isEmpty {
                 Section {
@@ -104,6 +105,19 @@ struct ScannerView: View {
                     .disabled(current != nil || bike.connected == nil)
                 }
             } header: { Text("1. Les étapes") } footer: { Text("Mets la moto dans l'état demandé, puis touche la ligne et garde cet état 10 secondes.") }
+            Section {
+                ForEach(["Sport", "Road", "Rain", "Rider"], id: \.self) { mode in
+                    Button { bike.readSettings(mode: mode); modes.insert(mode) } label: {
+                        HStack {
+                            Text("Je suis en \(mode)")
+                            Spacer()
+                            if modes.contains(mode) { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.lime).accessibilityLabel("Fait") }
+                        }
+                    }.foregroundStyle(.primary).disabled(!bike.live)
+                }
+            } header: { Text("Modes de conduite") } footer: {
+                Text("À l'arrêt, avec « Lire en direct » lancé dans l'onglet Moto. Change de mode au guidon, puis touche la ligne. RouteZ lit les réglages, sans les modifier.")
+            }
             Section {
                 entry("Compteur (km)", $odometer)
                 entry("Trip A (km)", $tripA)

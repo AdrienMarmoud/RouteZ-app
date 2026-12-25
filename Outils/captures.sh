@@ -16,6 +16,7 @@ go moto 25 -sansIntro YES -onglet 4
 sleep 20; shot moto-2
 go direct 25 -sansIntro YES -onglet 4 -direct YES
 go direct-rouler 25 -sansIntro YES -onglet 0 -direct YES
+go direct-essence 15 -sansIntro YES -onglet 3 -direct YES
 go garage 40 -sansIntro YES -onglet 4 -garage YES
 go eclate 25 -sansIntro YES -onglet 4 -garage YES -scene eclate
 go gauche 25 -sansIntro YES -onglet 4 -garage YES -scene gauche

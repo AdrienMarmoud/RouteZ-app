@@ -4,7 +4,7 @@ import Foundation
 /// Ce sont ceux de Rideology, relevés sur une Z900 2020. Rideology envoie aussi l'heure (05), le nom du téléphone (13)
 /// et d'autres messages : ils changent quelque chose ou leur rôle est inconnu, ne pas les ajouter.
 enum Demande: UInt8 {
-    case compteurs = 0x01, direct = 0x02
+    case compteurs = 0x01, direct = 0x02, reglages = 0x06
     var data: Data { Data([rawValue] + [UInt8](repeating: 0, count: 19)) }
 }
 
@@ -18,6 +18,8 @@ struct Infos: Equatable {
     var minutes: Int?
     /// Vraisemblables, mais pas encore comparées au tableau de bord.
     var averageSpeed: Int?
+    /// Barres d'essence, de 0 à 6.
+    var fuelBars: Int?
     var consumption: Double?
     var rawTemperature: Int?
 
@@ -36,6 +38,9 @@ struct Infos: Equatable {
             consumption = Double(big(11, 2)) / 10
             minutes = big(15, 2)
             averageSpeed = Int(b[19])
+            // Les 10 bits suivants valent 1023, « absent » : la jauge serait dans les 6 bits du haut.
+            let bars = Int(b[17] >> 2)
+            fuelBars = bars <= 6 ? bars : nil
         case (0x03, 14):
             odometer = big(4, 3)
             rawTemperature = Int(b[8])

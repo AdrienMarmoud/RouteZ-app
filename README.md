@@ -24,7 +24,7 @@ Lancer le workflow à la main (ou mettre `[apercu]` dans le message d'envoi) ajo
 
 ## Bluetooth
 
-`Bike.swift` liste, lit et écoute, sans envoyer de commande. `Capture.swift` (écran « Scanner la moto ») montre toutes les trames reçues et guide une capture à l'arrêt : des repères datés
+`Bike.swift` liste, lit et écoute, et n'envoie que des demandes de lecture autorisées (voir plus bas). `Capture.swift` (écran « Scanner la moto ») montre toutes les trames reçues et guide une capture à l'arrêt : des repères datés
 (contact, 1re, ralenti, 3 000 tr/min) et les valeurs lues au tableau de bord sont écrits dans le journal, pour retrouver ensuite quel octet porte quoi.
 
 Deux protocoles Rideology existent :
@@ -39,7 +39,7 @@ Les réponses arrivent sur `399AAFB7…` (S) et `160C5A35…` (L) : identifiant,
 |---|---|---|
 | `02` | L `01 11`, 5 fois par seconde | 2-3 régime. Le reste était à zéro à l'arrêt : sans doute vitesse, rapport, gaz, angle |
 | `02` | S `03 0C`, chaque seconde | 4-6 compteur, 8 température (échelle à trouver), 11 batterie en dixièmes de volt |
-| `01` | S `02 12` et `07 0C` | `02 12` : 2-4 compteur, 5-7 trip A et 8-10 trip B en dixièmes de km, 11-12 conso (à vérifier), 15-16 temps en minutes, 19 vitesse moyenne (à vérifier) |
+| `01` | S `02 12` et `07 0C` | `02 12` : 2-4 compteur, 5-7 trip A et 8-10 trip B en dixièmes de km, 11-12 conso (à vérifier), 15-16 temps en minutes, 17 essence dans les 6 bits du haut (à vérifier : 6 barres lues une seule fois), 19 vitesse moyenne (à vérifier) |
 | `08` | S `04 05` | 6 batterie |
 | `09` | S `06 09` | date et heure |
 | `07` | S `08 0A` | référence du compteur |
@@ -47,7 +47,8 @@ Les réponses arrivent sur `399AAFB7…` (S) et `160C5A35…` (L) : identifiant,
 
 Confirmés par rapport à Rideology : compteur, trips, temps. Le régime suit les coups de gaz, et la tension passe de 12,3 à 14,6 V moteur tournant.
 
-`Bike.swift` n'envoie que `02` et `01` (type `Demande`), après un appui sur « Lire en direct ». N'ajoute aucun autre message sans l'accord d'Adrien :
+`Bike.swift` n'envoie que `02` et `01` après un appui sur « Lire en direct », et `06` (lecture des réglages) après un appui sur un mode dans le scanner
+(type `Demande`). L'autonomie (186 km affichés) n'a été retrouvée dans aucune trame. N'ajoute aucun autre message sans l'accord d'Adrien :
 `05` règle l'heure, `13` envoie le nom du téléphone, et le rôle de `14` est inconnu.
 
 `Capture.swift` (écran « Scanner la moto ») montre toutes les trames et guide une capture à l'arrêt. Pendant une sortie en direct, la vitesse et l'angle
