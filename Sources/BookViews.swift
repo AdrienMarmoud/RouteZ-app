@@ -11,6 +11,7 @@ struct CareView: View {
                 Section { NumberRow(label: "Compteur (km)", value: $store.book.odometer) } footer: {
                     Text("Chaque sortie enregistrée s'ajoute au compteur. Recale-le de temps en temps sur celui de la moto.")
                 }
+                EcheancesMoto()
                 Section("Échéances") {
                     ForEach(Array(Plan.all.sorted { (store.due($0)?.ratio ?? -1) > (store.due($1)?.ratio ?? -1) }.enumerated()), id: \.element.id) { i, plan in
                         Button { editing = Service(task: plan.id, km: store.book.odometer) } label: { row(plan) }

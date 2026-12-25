@@ -72,6 +72,7 @@ struct Book: Codable {
     var parkedAt: Date?
     var riderNotes = ""
     var fuelReading: FuelReading?
+    var reminderReading: ReminderReading?
 }
 
 final class Store: ObservableObject {
@@ -152,6 +153,31 @@ final class Store: ObservableObject {
         return texts.isEmpty ? nil : Due(ratio: ratio, text: texts.joined(separator: " ou "))
     }
 
+    /// Échéances programmées dans la moto, la plus pressée d'abord. Vide tant qu'elles n'ont pas été lues.
+    var bikeDues: [(name: String, due: Due)] {
+        guard let reading = book.reminderReading else { return [] }
+        let r = reading.reminders
+        let ridden = book.rides.filter { $0.end > reading.date }.map(\.km).reduce(0, +)
+        func due(_ left: Double?, _ date: Date?) -> Due? {
+            var ratio = -1.0, texts: [String] = []
+            if let left {
+                ratio = 1 - left / 12_000
+                texts.append(left > 0 ? "dans \(Int(left)) km" : "dépassé de \(Int(-left)) km")
+            }
+            if let date {
+                let late = date < Calendar.current.startOfDay(for: Date())
+                ratio = max(ratio, late ? 1 : 1 - date.timeIntervalSinceNow / (365 * 86400))
+                texts.append("\(late ? "dépassé depuis le" : "avant le") \(date.formatted(date: .abbreviated, time: .omitted))")
+            }
+            return texts.isEmpty ? nil : Due(ratio: ratio, text: texts.joined(separator: " ou "))
+        }
+        let service = r.serviceKm > 0 ? reading.odometer.map { Double(r.serviceKm - $0) - ridden } : nil
+        let oil = r.oilKmLeft > 0 || r.oilDate != nil ? Double(r.oilKmLeft) - ridden : nil
+        return [(r.serviceKm > 0 ? "Révision à \(r.serviceKm.formatted()) km" : "Révision", due(service, r.serviceDate)), ("Vidange", due(oil, r.oilDate))]
+            .compactMap { name, due in due.map { (name: name, due: $0) } }
+            .sorted { $0.due.ratio > $1.due.ratio }
+    }
+
     private func remind() {
         let late = Plan.all.filter { (due($0)?.ratio ?? 0) >= 0.95 }.map(\.name)
         guard !late.isEmpty else { return }
@@ -171,8 +197,11 @@ final class Store: ObservableObject {
         return r
     }
 
-    /// Garde la dernière jauge lue, sans réécrire le carnet à chaque trame.
+    /// Garde la dernière jauge et les échéances lues, sans réécrire le carnet à chaque trame.
     func note(_ infos: Infos) {
+        if let r = infos.reminders, book.reminderReading?.reminders != r || Date().timeIntervalSince(book.reminderReading?.date ?? .distantPast) > 3600 {
+            book.reminderReading = ReminderReading(reminders: r, odometer: infos.odometer)
+        }
         guard let bars = infos.fuelBars else { return }
         if let r = book.fuelReading, r.bars == bars, r.consumption == infos.consumption, Date().timeIntervalSince(r.date) < 60 { return }
         book.fuelReading = FuelReading(bars: bars, consumption: infos.consumption)

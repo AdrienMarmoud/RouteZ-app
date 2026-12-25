@@ -102,7 +102,7 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
         timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.send(.compteurs) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
             guard let self, live, latest.rpm == nil else { return }
-            liveNote = "La moto n'a pas répondu. Prépare le journal plus bas et envoie-le."
+            liveNote = "La moto n'a pas répondu. Prépare le journal dans Connexion et réglages, puis envoie-le."
         }
     }
 
@@ -132,7 +132,7 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
         if let error {
             write("Envoi refusé : \(error.localizedDescription)")
-            liveNote = "La moto a refusé la demande. Prépare le journal plus bas et envoie-le."
+            liveNote = "La moto a refusé la demande. Prépare le journal dans Connexion et réglages, puis envoie-le."
         } else if latest.tripA == nil, timer != nil, !askedCounters {
             askedCounters = true
             send(.compteurs)
@@ -205,7 +205,9 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
 
     /// Captures automatiques : de vraies trames enregistrées, sans moto.
     func demo() {
-        for hex in ["01110D66000000000000000000000000000000", "0212005131000718000718004100000104" + "1BFF2A", "030C0FFF005131004C000092FFFF"] {
+        for hex in ["01110D66000000000000000000000000000000", "0212005131000718000718004100000104" + "1BFF2A", "030C0FFF005131004C000092FFFF",
+                    // Échéances inventées.
+                    "070C4F031B005DC05E091A460000"] {
             let b = stride(from: 0, to: hex.count, by: 2).compactMap { i in
                 UInt8(hex.dropFirst(i).prefix(2), radix: 16)
             }
