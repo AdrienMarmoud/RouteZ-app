@@ -76,6 +76,17 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
         try? FileManager.default.removeItem(at: Self.draftFile)
     }
 
+    /// Sortie inventée, uniquement pour les captures automatiques.
+    func demo() {
+        var r = Ride()
+        r.meters = 48_200; r.moving = 2_520; r.maxSpeed = 104; r.maxLean = 38
+        ride = r
+        points = (0..<60).map { i in
+            Point(lat: 45.76 - Double(i) * 1e-4, lon: 4.85 + 0.002 * sin(Double(i) / 12), alt: 200, speed: 94, time: Date())
+        }
+        speed = 94; lean = 24; running = true
+    }
+
     private func writeDraft() {
         guard let ride else { return }
         try? JSONEncoder().encode(Draft(ride: ride, points: points)).write(to: Self.draftFile, options: .atomic)

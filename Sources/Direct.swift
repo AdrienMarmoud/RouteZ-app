@@ -63,17 +63,3 @@ struct Regime: View {
         .accessibilityElement(children: .ignore).accessibilityLabel("Régime moteur").accessibilityValue("\(rpm ?? 0) tours par minute")
     }
 }
-
-/// Rappel discret dans l'onglet Rouler, seulement quand le direct est actif.
-struct DirectRow: View {
-    @EnvironmentObject var bike: Bike
-    var body: some View {
-        if bike.live {
-            HStack {
-                Figure(value: bike.infos.rpm.map { $0.formatted() } ?? "–", label: "tr/min")
-                Figure(value: bike.infos.volts.map { String(format: "%.1f V", $0) } ?? "–", label: "batterie")
-                Figure(value: bike.infos.tripA.map { String(format: "%.1f", $0) } ?? "–", label: "trip A (km)")
-            }
-        }
-    }
-}

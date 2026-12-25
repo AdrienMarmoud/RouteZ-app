@@ -34,6 +34,7 @@ struct RouteZApp: App {
             .onAppear {
                 recorder.onPoint = { [weak moto = bike] in moto?.note(speed: $0, lean: $1) }
                 if UserDefaults.standard.bool(forKey: "direct") { bike.demo() }
+                if UserDefaults.standard.bool(forKey: "enRoute") { recorder.demo() }
             }
             .task {
                 guard !UserDefaults.standard.bool(forKey: "apercu") else { return }

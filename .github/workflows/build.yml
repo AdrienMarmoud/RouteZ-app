@@ -7,7 +7,7 @@ on:
         description: Branche où ranger les captures
         default: apercu
       direct:
-        description: Écrire oui pour ne prendre que les écrans « en direct »
+        description: Écrire oui pour ne prendre que les écrans « en direct », ou rouler pour l'onglet Rouler
         default: ''
 jobs:
   ipa:

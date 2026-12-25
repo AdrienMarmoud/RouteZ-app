@@ -48,49 +48,6 @@ struct BoutonVif: ButtonStyle {
     }
 }
 
-/// Compteur : l'arc balaie jusqu'au bout à l'allumage, comme sur la moto.
-struct Compteur: View {
-    let speed: Double
-    let ignition: Int
-    @State private var sweep = 0.0
-    @Environment(\.accessibilityReduceMotion) private var calme
-    private let top = 240.0
-
-    var body: some View {
-        let f = max(sweep, min(1, speed / top))
-        ZStack {
-            Circle().trim(from: 0, to: 0.75).stroke(.white.opacity(0.10), style: StrokeStyle(lineWidth: 12, lineCap: .round))
-            Circle().trim(from: 0, to: 0.75 * f)
-                .stroke(AngularGradient(colors: [.lime, .lime, .yellow, .orange, .red], center: .center, startAngle: .zero, endAngle: .degrees(270)),
-                        style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                .shadow(color: .lime.opacity(0.6), radius: 8)
-                .opacity(f > 0.002 ? 1 : 0)
-            ForEach(0..<13) { i in
-                Capsule().fill(.white.opacity(Double(i) / 12 <= f ? 0.9 : 0.25)).frame(width: 2, height: i % 3 == 0 ? 9 : 5)
-                    .offset(y: -62).rotationEffect(.degrees(90 + Double(i) / 12 * 270))
-            }
-        }
-        .rotationEffect(.degrees(135))
-        .animation(.smooth(duration: 0.6), value: speed)
-        .overlay {
-            VStack(spacing: -4) {
-                Text("\(Int(speed))").font(.system(size: 54, weight: .bold, design: .rounded).monospacedDigit())
-                    .contentTransition(.numericText(value: speed)).animation(.snappy, value: Int(speed))
-                    .minimumScaleFactor(0.6).lineLimit(1)
-                Text("km/h").font(.footnote).foregroundStyle(.secondary)
-            }.frame(width: 104)
-        }
-        .frame(width: 158, height: 158)
-        .accessibilityElement(children: .ignore).accessibilityLabel("Vitesse").accessibilityValue("\(Int(speed)) kilomètres par heure")
-        .task(id: ignition) {
-            guard !calme else { return }
-            withAnimation(.easeInOut(duration: 0.65)) { sweep = 1 }
-            try? await Task.sleep(for: .seconds(0.7))
-            withAnimation(.easeInOut(duration: 0.65)) { sweep = 0 }
-        }
-    }
-}
-
 /// Barre d'échéance qui se remplit, et qui bat quand c'est dépassé.
 struct Barre: View {
     let ratio: Double
