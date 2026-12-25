@@ -18,9 +18,15 @@ go() { n=$1; w=$2; shift 2; xcrun simctl launch --terminate-running-process "$DE
   go rouler-route 30 -sansIntro YES -onglet 0 -enRoute YES
   exit 0
 }
+# Seulement la page Connexion et réglages, si demandé. Le premier lancement, très lent, ne compte pas.
+[ "$DIRECT" = reglages ] && {
+  go accueil 45 -sansIntro YES
+  go reglages 40 -sansIntro YES -reglages YES
+  sleep 20; shot reglages-2
+  exit 0
+}
 # Seulement le tableau de bord de la moto, si demandé.
 [ "$DIRECT" = accueil ] && {
-  go reglages 60 -sansIntro YES -reglages YES
   go accueil 25 -sansIntro YES
   go accueil-direct 25 -sansIntro YES -direct YES -enRoute YES
   go accueil-ensuite 20 -sansIntro YES
