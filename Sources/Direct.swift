@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Les infos de la moto en direct, dans l'onglet Moto.
+/// Les infos de la moto en direct, dans la page Connexion et réglages.
 struct DirectSection: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var bike: Bike

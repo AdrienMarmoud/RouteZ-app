@@ -77,7 +77,7 @@ struct JaugeEssence: View {
     }
 }
 
-/// Même action que « Lire en direct » dans l'onglet Moto, sans changer d'onglet.
+/// Même action que « Lire en direct » dans le tableau de bord, sans changer d'onglet.
 struct LireMoto: View {
     @EnvironmentObject var bike: Bike
     var body: some View {

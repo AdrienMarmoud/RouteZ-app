@@ -168,7 +168,7 @@ private struct Mesure: View {
 }
 
 /// Bouton secondaire, de la même hauteur que BoutonVif.
-private struct BoutonSombre: ButtonStyle {
+struct BoutonSombre: ButtonStyle {
     var color = Color.white
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.headline).foregroundStyle(color)

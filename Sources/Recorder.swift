@@ -16,6 +16,22 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var last: CLLocation?
     private var waiting = false
+    private var watching = false
+
+    /// Vitesse GPS hors sortie, seulement pendant que le tableau de bord est affiché. Rien n'est enregistré.
+    func watch(_ on: Bool) {
+        watching = on
+        guard !running else { return }
+        if on, [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus) {
+            manager.startUpdatingLocation()
+        } else {
+            manager.stopUpdatingLocation()
+            speed = 0
+            located = false
+        }
+    }
+    /// Une position récente et précise est reçue.
+    @Published private(set) var located = false
 
     private struct Draft: Codable { var ride: Ride; var points: [Point] }
     private static var draftFile: URL { Store.folder.appendingPathComponent("en-cours.json") }
@@ -73,6 +89,8 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
         points = []
         speed = 0
         lean = 0
+        manager.allowsBackgroundLocationUpdates = false
+        watch(watching)
         try? FileManager.default.removeItem(at: Self.draftFile)
     }
 
@@ -84,7 +102,7 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
         points = (0..<60).map { i in
             Point(lat: 45.76 - Double(i) * 1e-4, lon: 4.85 + 0.002 * sin(Double(i) / 12), alt: 200, speed: 94, time: Date())
         }
-        speed = 94; lean = 24; running = true
+        speed = 94; lean = 24; running = true; located = true
     }
 
     private func writeDraft() {
@@ -101,7 +119,13 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard running, var r = ride else { return }
+        if let l = locations.last { located = l.horizontalAccuracy >= 0 && l.horizontalAccuracy < 30 }
+        if !running {
+            // Un point peut encore arriver juste après l'arrêt.
+            if watching, let l = locations.last { speed = located ? max(0, l.speed) * 3.6 : 0 }
+            return
+        }
+        guard var r = ride else { return }
         for l in locations where l.horizontalAccuracy >= 0 && l.horizontalAccuracy < 30 && l.timestamp >= r.start {
             let v = max(0, l.speed)
             speed = v * 3.6

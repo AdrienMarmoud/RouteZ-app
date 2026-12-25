@@ -73,6 +73,14 @@ struct Book: Codable {
     var riderNotes = ""
     var fuelReading: FuelReading?
     var reminderReading: ReminderReading?
+    var lastInfos: LastInfos?
+}
+
+/// Derniers compteurs lus sur la moto, pour le tableau de bord quand elle est déconnectée.
+struct LastInfos: Codable {
+    var odometer: Int, tripA: Double
+    var tripB: Double?, minutes: Int?, volts: Double?
+    var date = Date()
 }
 
 final class Store: ObservableObject {
@@ -169,7 +177,7 @@ final class Store: ObservableObject {
                 ratio = max(ratio, late ? 1 : 1 - date.timeIntervalSinceNow / (365 * 86400))
                 texts.append("\(late ? "dépassé depuis le" : "avant le") \(date.formatted(date: .abbreviated, time: .omitted))")
             }
-            return texts.isEmpty ? nil : Due(ratio: ratio, text: texts.joined(separator: " ou "))
+            return texts.isEmpty ? nil : Due(ratio: ratio, text: texts.joined(separator: ratio >= 1 ? ", " : " ou "))
         }
         let service = r.serviceKm > 0 ? reading.odometer.map { Double(r.serviceKm - $0) - ridden } : nil
         let oil = r.oilKmLeft > 0 || r.oilDate != nil ? Double(r.oilKmLeft) - ridden : nil
@@ -199,6 +207,13 @@ final class Store: ObservableObject {
 
     /// Garde la dernière jauge et les échéances lues, sans réécrire le carnet à chaque trame.
     func note(_ infos: Infos) {
+        // Une connexion remet `infos` à zéro : ne rien écrire tant que les compteurs ne sont pas relus.
+        if let km = infos.odometer, let trip = infos.tripA {
+            let old = book.lastInfos
+            if Date().timeIntervalSince(old?.date ?? .distantPast) > 60 || (old?.volts == nil && infos.volts != nil) {
+                book.lastInfos = LastInfos(odometer: km, tripA: trip, tripB: infos.tripB, minutes: infos.minutes, volts: infos.volts)
+            }
+        }
         if let r = infos.reminders, book.reminderReading?.reminders != r || Date().timeIntervalSince(book.reminderReading?.date ?? .distantPast) > 3600 {
             book.reminderReading = ReminderReading(reminders: r, odometer: infos.odometer)
         }
