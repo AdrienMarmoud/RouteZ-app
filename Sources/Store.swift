@@ -173,7 +173,7 @@ final class Store: ObservableObject {
         }
         let service = r.serviceKm > 0 ? reading.odometer.map { Double(r.serviceKm - $0) - ridden } : nil
         let oil = r.oilKmLeft > 0 || r.oilDate != nil ? Double(r.oilKmLeft) - ridden : nil
-        return [("Révision", due(service, r.serviceDate)), ("Vidange", due(oil, r.oilDate))]
+        return [(r.serviceKm > 0 ? "Révision à \(r.serviceKm.formatted()) km" : "Révision", due(service, r.serviceDate)), ("Vidange", due(oil, r.oilDate))]
             .compactMap { name, due in due.map { (name: name, due: $0) } }
             .sorted { $0.due.ratio > $1.due.ratio }
     }
