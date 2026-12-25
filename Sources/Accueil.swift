@@ -9,7 +9,7 @@ struct Accueil: View {
     @EnvironmentObject var recorder: Recorder
     @Binding var tab: Int
     @State private var garage = false
-    @State private var settings = UserDefaults.standard.bool(forKey: "reglages")
+    @State private var settings = false
     @State private var visible = false
     /// Contact mis : la barre de régime fait un aller-retour.
     @State private var testing = false
@@ -52,6 +52,12 @@ struct Accueil: View {
         .onDisappear { visible = false; recorder.watch(false) }
         .onChange(of: phase) { recorder.watch(visible && phase == .active) }
         .task(id: bike.live) { await contact() }
+        .task {
+            // Uniquement pour les captures automatiques.
+            guard UserDefaults.standard.bool(forKey: "reglages") else { return }
+            try? await Task.sleep(for: .seconds(2))
+            settings = true
+        }
         .sensoryFeedback(.start, trigger: bike.live) { _, on in on }
     }
 
@@ -133,7 +139,7 @@ struct Accueil: View {
                 Repere(name: "Batterie", value: volts.map(decimal) ?? "–", unit: "V", part: spot(-0.55, 0.955), side: .leading, above: true,
                        color: (volts ?? 13) < 12 ? .red : .lime)
                 Button { tab = 3 } label: {
-                    Repere(name: store.fuelReading == nil && fuelLevel != nil ? "Essence estimée" : "Essence", value: fuel, unit: store.fuelReading == nil ? "" : "barres",
+                    Repere(name: store.fuelReading == nil && fuelLevel != nil ? "Essence estimée" : "Essence, à vérifier", value: fuel, unit: store.fuelReading == nil ? "" : "barres",
                            part: spot(0.08, 0.955), side: .center, above: true, color: (fuelLevel ?? 1) < 0.2 ? .orange : .lime)
                 }.buttonStyle(.plain)
                 Repere(name: "Compteur", value: odometer, unit: "km", part: spot(0.61, 0.97), side: .trailing, above: true)
@@ -165,13 +171,19 @@ struct Accueil: View {
                     ForEach(Array(overdue.prefix(2).enumerated()), id: \.offset) { _, item in
                         HStack(spacing: 8) {
                             Image(systemName: item.own ? "exclamationmark.triangle.fill" : "wrench.fill").frame(width: 20)
-                            Text("\(item.name) : \(item.due.text)").lineLimit(1).minimumScaleFactor(0.7)
+                            Text("\(item.name) : \(passed(item.due))").lineLimit(1).minimumScaleFactor(0.7)
                             Spacer(minLength: 0)
                         }
                     }
                 }.font(.footnote.weight(.semibold)).foregroundStyle(.orange).contentShape(Rectangle())
             }.buttonStyle(.plain)
         }
+    }
+
+    /// Une échéance porte parfois des kilomètres et une date : ne garder que ce qui est dépassé.
+    private func passed(_ due: Due) -> String {
+        let late = due.text.components(separatedBy: " ou ").filter { $0.hasPrefix("dépassé") }
+        return late.isEmpty ? due.text : late.joined(separator: " ou ")
     }
 
     private var trips: some View {
@@ -223,7 +235,7 @@ private struct Repere: View {
             Circle().fill(color).frame(width: 8, height: 8).position(part)
             let label = Valeur(name: name, value: value, unit: unit, side: side, color: color == .lime ? .white : color)
             if side == .center {
-                label.position(x: part.x, y: above ? 24 : g.size.height - 22)
+                label.position(x: part.x, y: above ? 21 : g.size.height - 21)
             } else {
                 label.padding(.horizontal, 16)
                     .frame(width: g.size.width, height: g.size.height, alignment: Alignment(horizontal: side, vertical: above ? .top : .bottom))
