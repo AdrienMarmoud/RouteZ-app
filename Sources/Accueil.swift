@@ -1,6 +1,8 @@
 import SwiftUI
+import SceneKit
 
-/// Première page : un combiné de moto. En direct, il montre la moto ; sinon, les dernières valeurs lues.
+/// Première page : le tableau de bord, avec la moto au centre et chaque info reliée à sa pièce.
+/// En direct, il montre la moto ; sinon, les dernières valeurs lues, avec leur date.
 struct Accueil: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var bike: Bike
@@ -9,31 +11,35 @@ struct Accueil: View {
     @State private var garage = false
     @State private var settings = UserDefaults.standard.bool(forKey: "reglages")
     @State private var visible = false
-    /// Contact mis : l'aiguille fait un aller-retour et tous les voyants s'allument.
+    /// Contact mis : la barre de régime fait un aller-retour.
     @State private var testing = false
     @Environment(\.accessibilityReduceMotion) private var calme
     @Environment(\.scenePhase) private var phase
 
     private var last: LastInfos? { store.book.lastInfos }
-    private var rpm: Double { bike.live ? Double(bike.infos.rpm ?? 0) : 0 }
+    private var rpm: Int { bike.live ? bike.infos.rpm ?? 0 : 0 }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 12) {
-                    header
-                    lamps
-                    CompteTours(rpm: testing ? CompteTours.top : rpm, speed: recorder.speed, odometer: odometer)
+                VStack(spacing: 8) {
+                    header.padding(.horizontal, 16)
+                    speeds.padding(.horizontal, 16)
+                    BarreRegime(part: testing ? 1 : Double(rpm) / 12_000).padding(.horizontal, 16)
                         .animation(testing ? .easeInOut(duration: 0.65) : .smooth(duration: 0.4), value: testing ? -1 : rpm)
-                    instruments
-                    reminder
-                    BoutonMoto()
+                    stage
+                    late.padding(.horizontal, 16)
+                    trips.padding(.horizontal, 16)
+                    BoutonMoto().padding(.horizontal, 16)
                 }
-                .padding(.horizontal, 16).padding(.bottom, 14)
+                .padding(.bottom, 12)
                 .dynamicTypeSize(...DynamicTypeSize.large)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .background(Color(red: 0.03, green: 0.035, blue: 0.04))
+            .background {
+                RadialGradient(colors: [Color(red: 0.20, green: 0.22, blue: 0.25), Color(red: 0.03, green: 0.035, blue: 0.04)],
+                               center: .center, startRadius: 0, endRadius: 420).ignoresSafeArea()
+            }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $settings) { BikeView() }
         }
@@ -56,13 +62,7 @@ struct Accueil: View {
         testing = false
     }
 
-    private var odometer: String {
-        if bike.live, let km = bike.infos.odometer { return km.formatted() }
-        let km = max(last?.odometer ?? 0, Int(store.book.odometer))
-        return km > 0 ? km.formatted() : "–"
-    }
-
-    // MARK: En-tête et voyants
+    // MARK: Haut de page
 
     private var header: some View {
         HStack(spacing: 10) {
@@ -73,7 +73,7 @@ struct Accueil: View {
             Spacer()
             round("Garage 3D", "cube.transparent") { garage = true }
             round("Connexion et réglages", "gearshape.fill") { settings = true }
-        }.padding(.top, 4)
+        }
     }
 
     private var status: String {
@@ -89,194 +89,198 @@ struct Accueil: View {
         }.foregroundStyle(.white).accessibilityLabel(name)
     }
 
-    private var lamps: some View {
-        HStack {
-            Voyant(name: "essence", icon: "fuelpump.fill", color: .orange, on: testing || (fuelLevel ?? 1) < 0.2)
-            Voyant(name: "batterie", icon: "minus.plus.batteryblock.fill", color: .red, on: testing || (volts ?? 13) < 12)
-            Voyant(name: "entretien", icon: "wrench.fill", color: .orange, on: testing || (nextDue?.due.ratio ?? 0) >= 1)
-            Voyant(name: "moto", icon: "dot.radiowaves.left.and.right", color: .lime, on: testing || bike.live)
-            Voyant(name: "GPS", icon: "location.fill", color: .lime, on: testing || recorder.located)
+    private var speeds: some View {
+        HStack(alignment: .lastTextBaseline, spacing: 8) {
+            Text("\(Int(recorder.speed))").font(.system(size: 64, weight: .heavy).width(.condensed).monospacedDigit())
+                .contentTransition(.numericText(value: recorder.speed)).animation(.snappy, value: Int(recorder.speed))
+            Text("km/h GPS").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            Spacer()
+            Text(rpm.formatted()).font(.system(size: 42, weight: .bold).width(.condensed).monospacedDigit())
+                .contentTransition(.numericText()).animation(.snappy, value: rpm)
+            Text("tr/min").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
         }
+        .lineLimit(1).padding(.vertical, -8)
+        .accessibilityElement(children: .combine)
     }
 
-    // MARK: Petits cadrans et trips
+    // MARK: La moto et ses repères
 
+    private var odometer: String {
+        if bike.live, let km = bike.infos.odometer { return km.formatted() }
+        let km = max(last?.odometer ?? 0, Int(store.book.odometer))
+        return km > 0 ? km.formatted() : "–"
+    }
     private var volts: Double? { bike.live ? bike.infos.volts : last?.volts }
     private var fuelLevel: Double? { store.fuelReading.map { Double($0.bars) / 6 } ?? store.tankLevel }
-
-    private var instruments: some View {
-        HStack(spacing: 14) {
-            Button { tab = 3 } label: {
-                PetitCadran(name: "essence", value: store.fuelReading.map { "\($0.bars)/6" } ?? fuelLevel.map { "\(Int(($0 * 100).rounded()))%" } ?? "–",
-                            part: fuelLevel ?? 0, segments: 6, low: "E", high: "F", color: (fuelLevel ?? 1) < 0.2 ? .orange : .lime)
-            }.buttonStyle(.plain)
-            VStack(spacing: 0) {
-                trip("TRIP A", (bike.live ? bike.infos.tripA : last?.tripA).map(decimal))
-                line
-                trip("TRIP B", (bike.live ? bike.infos.tripB : last?.tripB).map(decimal))
-                line
-                trip("TEMPS", (bike.live ? bike.infos.minutes : last?.minutes).map { duration(Double($0) * 60) })
-            }
-            PetitCadran(name: "volts", value: volts.map(decimal) ?? "–", part: ((volts ?? 11) - 11) / 5, segments: 12, low: "11", high: "16",
-                        color: (volts ?? 13) < 12 ? .red : .lime)
-        }
+    private var fuel: String {
+        store.fuelReading.map { "\($0.bars) / 6" } ?? fuelLevel.map { "\(Int(($0 * 100).rounded())) %" } ?? "–"
     }
-
     private func decimal(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(1))) }
-    private var line: some View { Rectangle().fill(.white.opacity(0.12)).frame(height: 1) }
 
-    private func trip(_ name: String, _ value: String?) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(name).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-            Spacer(minLength: 2)
-            Text(value ?? "–").font(.title3.weight(.bold).width(.condensed).monospacedDigit())
+    private var stage: some View {
+        GeometryReader { g in
+            // Plan vu de côté : mètres vers points, le sol à une hauteur fixe.
+            let k = g.size.width / MotoProfil.width, ground = g.size.height - 78
+            let spot = { (x: Double, y: Double) in CGPoint(x: g.size.width / 2 + x * k, y: ground - y * k) }
+            ZStack(alignment: .topLeading) {
+                Ellipse().fill(.black.opacity(0.7)).frame(width: g.size.width * 0.94, height: 26).blur(radius: 8)
+                    .position(x: g.size.width / 2, y: ground)
+                MotoProfil(speed: recorder.speed).frame(height: MotoProfil.height * k)
+                    .position(x: g.size.width / 2, y: ground - MotoProfil.center * k)
+                    .onTapGesture { garage = true }
+                    .accessibilityElement().accessibilityLabel("Ta Z900 en 3D").accessibilityAddTraits(.isButton).accessibilityAction { garage = true }
+
+                Repere(name: "Batterie", value: volts.map(decimal) ?? "–", unit: "V", part: spot(-0.55, 0.955), side: .leading, above: true,
+                       color: (volts ?? 13) < 12 ? .red : .lime)
+                Button { tab = 3 } label: {
+                    Repere(name: store.fuelReading == nil && fuelLevel != nil ? "Essence estimée" : "Essence", value: fuel, unit: store.fuelReading == nil ? "" : "barres",
+                           part: spot(0.08, 0.955), side: .center, above: true, color: (fuelLevel ?? 1) < 0.2 ? .orange : .lime)
+                }.buttonStyle(.plain)
+                Repere(name: "Compteur", value: odometer, unit: "km", part: spot(0.61, 0.97), side: .trailing, above: true)
+
+                Repere(name: "Arrière conseillé", value: 2.9.formatted(), unit: "bar", part: spot(-0.737, 0.09), side: .leading, above: false)
+                Button { tab = 2 } label: {
+                    Repere(name: "Entretien", value: careText, unit: "", part: spot(0.13, 0.18), side: .center, above: false, color: overdue.isEmpty ? .lime : .orange)
+                }.buttonStyle(.plain)
+                Repere(name: "Avant conseillé", value: 2.5.formatted(), unit: "bar", part: spot(0.73, 0.09), side: .trailing, above: false)
+            }
         }
-        .lineLimit(1).minimumScaleFactor(0.7).padding(.vertical, 5)
-        .accessibilityElement(children: .combine)
+        .frame(height: 376)
     }
 
     // MARK: Entretien
 
-    /// L'échéance la plus pressée, entre les rappels de la moto et le carnet.
-    private var nextDue: (name: String, due: Due, own: Bool)? {
-        let own = store.bikeDues.map { (name: $0.name, due: $0.due, own: true) }
-        let noted = Plan.all.compactMap { p in store.due(p).map { (name: p.name, due: $0, own: false) } }
-        return (own + noted).max { $0.due.ratio < $1.due.ratio }
+    /// Rappels programmés dans la moto, puis échéances du carnet.
+    private var dues: [(name: String, due: Due, own: Bool)] {
+        store.bikeDues.map { (name: $0.name, due: $0.due, own: true) }
+            + Plan.all.compactMap { p in store.due(p).map { (name: p.name, due: $0, own: false) } }.sorted { $0.due.ratio > $1.due.ratio }
     }
+    private var overdue: [(name: String, due: Due, own: Bool)] { dues.filter { $0.due.ratio >= 1 } }
+    private var careText: String { dues.isEmpty ? "–" : overdue.isEmpty ? "à jour" : "\(overdue.count) en retard" }
 
-    @ViewBuilder private var reminder: some View {
-        if let next = nextDue {
-            let late = next.due.ratio >= 1
+    @ViewBuilder private var late: some View {
+        if !overdue.isEmpty {
             Button { tab = 2 } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: late ? "exclamationmark.triangle.fill" : "wrench.fill").font(.title3)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("\(next.name) : \(next.due.text)").font(.subheadline.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
-                        if next.own { Text("Rappel programmé dans la moto").font(.caption).foregroundStyle(.secondary) }
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(Array(overdue.prefix(2).enumerated()), id: \.offset) { _, item in
+                        HStack(spacing: 8) {
+                            Image(systemName: item.own ? "exclamationmark.triangle.fill" : "wrench.fill").frame(width: 20)
+                            Text("\(item.name) : \(item.due.text)").lineLimit(1).minimumScaleFactor(0.7)
+                            Spacer(minLength: 0)
+                        }
                     }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tertiary)
-                }
-                .foregroundStyle(late ? Color.orange : .white).contentShape(Rectangle())
+                }.font(.footnote.weight(.semibold)).foregroundStyle(.orange).contentShape(Rectangle())
             }.buttonStyle(.plain)
         }
     }
-}
 
-/// Témoin du tableau de bord : éteint, il reste gravé en gris.
-private struct Voyant: View {
-    let name: String, icon: String, color: Color, on: Bool
-    var body: some View {
-        VStack(spacing: 4) {
-            Image(systemName: icon).font(.system(size: 19, weight: .semibold)).frame(height: 24)
-                .foregroundStyle(on ? color : .white.opacity(0.16)).shadow(color: on ? color.opacity(0.8) : .clear, radius: 7)
-            Text(name).font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(on ? 0.9 : 0.4))
+    private var trips: some View {
+        HStack {
+            trip("Trip A", (bike.live ? bike.infos.tripA : last?.tripA).map(decimal), "km", .leading)
+            trip("Trip B", (bike.live ? bike.infos.tripB : last?.tripB).map(decimal), "km", .center)
+            trip("Temps", (bike.live ? bike.infos.minutes : last?.minutes).map { duration(Double($0) * 60) }, "", .trailing)
         }
-        .frame(maxWidth: .infinity).animation(.easeOut(duration: 0.2), value: on)
-        .accessibilityElement(children: .ignore).accessibilityLabel("Voyant \(name)").accessibilityValue(on ? "allumé" : "éteint")
+        .padding(.top, 8)
+        .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.14)).frame(height: 1) }
+    }
+
+    private func trip(_ name: String, _ value: String?, _ unit: String, _ side: HorizontalAlignment) -> some View {
+        Valeur(name: name, value: value ?? "–", unit: unit, side: side)
+            .frame(maxWidth: .infinity, alignment: Alignment(horizontal: side, vertical: .center))
     }
 }
 
-/// Fond d'instrument : cerclage en métal et face sombre.
-private struct Boitier: View {
-    let ring: CGFloat
+/// Un nom, un chiffre et son unité.
+private struct Valeur: View {
+    let name: String, value: String, unit: String, side: HorizontalAlignment
+    var color = Color.white
     var body: some View {
-        Circle().fill(LinearGradient(colors: [Color(white: 0.52), Color(white: 0.14), Color(white: 0.36)], startPoint: .topLeading, endPoint: .bottomTrailing))
-        Circle().fill(RadialGradient(colors: [Color(white: 0.12), Color(white: 0.05)], center: .center, startRadius: 20, endRadius: 180)).padding(ring)
+        VStack(alignment: side, spacing: -1) {
+            Text(name).font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value).font(.title2.weight(.bold).width(.condensed).monospacedDigit()).foregroundStyle(color)
+                    .contentTransition(.numericText()).animation(.snappy, value: value)
+                if !unit.isEmpty, value != "–" { Text(unit).font(.footnote).foregroundStyle(.secondary) }
+            }
+        }
+        .lineLimit(1).fixedSize()
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// Grand compte-tours à aiguille, vitesse au centre et compteur kilométrique en bas.
-private struct CompteTours: View {
-    static let top = 12_000.0
-    let rpm: Double, speed: Double, odometer: String
-    private static let red = 10
+/// Une valeur au bord de la scène, reliée par un trait à la pièce de la moto.
+private struct Repere: View {
+    let name: String, value: String, unit: String
+    let part: CGPoint
+    let side: HorizontalAlignment
+    let above: Bool
+    var color = Color.lime
 
     var body: some View {
         GeometryReader { g in
-            let u = g.size.width / 356, part = min(1, max(0, rpm / Self.top))
-            ZStack {
-                Boitier(ring: 5 * u)
-                arc(0, 1).stroke(.white.opacity(0.14), lineWidth: 8 * u).padding(16 * u)
-                arc(Double(Self.red) / 12, 1).stroke(.red, lineWidth: 8 * u).padding(16 * u)
-                arc(0, part).stroke(Color.lime, lineWidth: 8 * u).padding(16 * u).shadow(color: .lime.opacity(0.7), radius: 6)
-                graduations(u)
-                Text("x1000 tr/min").font(.system(size: 11 * u, weight: .semibold)).foregroundStyle(.secondary).offset(y: -87 * u)
-                Aiguille().fill(Color.lime).frame(width: 9 * u, height: 84 * u).offset(y: -110 * u)
-                    .rotationEffect(.degrees(-135 + 270 * part)).shadow(color: .lime.opacity(0.8), radius: 6)
-                Circle().fill(Color(white: 0.04)).overlay(Circle().stroke(.white.opacity(0.22), lineWidth: 2)).frame(width: 148 * u)
-                VStack(spacing: -8 * u) {
-                    Text("\(Int(speed))").font(.system(size: 80 * u, weight: .heavy).width(.condensed).monospacedDigit())
-                        .contentTransition(.numericText(value: speed)).animation(.snappy, value: Int(speed)).lineLimit(1)
-                    Text("km/h GPS").font(.system(size: 13 * u, weight: .semibold)).foregroundStyle(.secondary)
-                }
-                VStack(spacing: -1) {
-                    Text(odometer).font(.system(size: 22 * u, weight: .bold).width(.condensed).monospacedDigit())
-                    Text("km au compteur").font(.system(size: 10.5 * u, weight: .semibold)).foregroundStyle(.secondary)
-                }
-                .frame(width: 124 * u, height: 46 * u)
-                .background(Color(white: 0.08), in: RoundedRectangle(cornerRadius: 6)).overlay(RoundedRectangle(cornerRadius: 6).stroke(.white.opacity(0.14)))
-                .offset(y: 127 * u)
+            let from = above ? 50 : g.size.height - 50
+            Path { p in p.move(to: CGPoint(x: part.x, y: from)); p.addLine(to: part) }.stroke(color, lineWidth: 1.5)
+            Circle().fill(color).frame(width: 8, height: 8).position(part)
+            let label = Valeur(name: name, value: value, unit: unit, side: side, color: color == .lime ? .white : color)
+            if side == .center {
+                label.position(x: part.x, y: above ? 24 : g.size.height - 22)
+            } else {
+                label.padding(.horizontal, 16)
+                    .frame(width: g.size.width, height: g.size.height, alignment: Alignment(horizontal: side, vertical: above ? .top : .bottom))
             }
         }
-        .aspectRatio(1, contentMode: .fit)
-        .accessibilityElement(children: .ignore).accessibilityLabel("Compte-tours")
-        .accessibilityValue("\(Int(rpm)) tours par minute, \(Int(speed)) kilomètres par heure au GPS, \(odometer) kilomètres au compteur")
+        .contentShape(Rectangle().size(width: 120, height: 48).offset(x: part.x - 60, y: above ? 0 : 328))
+    }
+}
+
+/// Barre de régime de 0 à 12 000 tr/min.
+private struct BarreRegime: View {
+    let part: Double
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                bars(lit: false)
+                bars(lit: true).shadow(color: .lime.opacity(0.6), radius: 5)
+                    .mask(alignment: .leading) { Rectangle().padding(.vertical, -10).frame(width: g.size.width * min(1, max(0, part))) }
+            }
+        }
+        .frame(height: 16).accessibilityHidden(true)
     }
 
-    /// Arc du cadran, de 0 à 1, ouvert vers le bas.
-    private func arc(_ from: Double, _ to: Double) -> some Shape { Circle().trim(from: from * 0.75, to: to * 0.75).rotation(.degrees(135)) }
-
-    private func graduations(_ u: CGFloat) -> some View {
-        Canvas { g, size in
-            let c = CGPoint(x: size.width / 2, y: size.height / 2)
-            func point(_ r: CGFloat, _ v: Double) -> CGPoint {
-                let a = (135 + 270 * v / 12) * .pi / 180
-                return CGPoint(x: c.x + r * u * cos(a), y: c.y + r * u * sin(a))
-            }
-            for i in 0...60 {
-                let v = Double(i) / 5, major = i % 5 == 0, hot = v >= Double(Self.red)
-                var p = Path()
-                p.move(to: point(155, v)); p.addLine(to: point(major ? 140 : 148, v))
-                g.stroke(p, with: .color(hot ? .red : .white.opacity(major ? 1 : 0.5)), lineWidth: (major ? 3 : 1.3) * u)
-                if major {
-                    g.draw(Text("\(i / 5)").font(.system(size: 24 * u, weight: .bold).width(.condensed)).foregroundStyle(hot ? Color.red : .white), at: point(122, v))
-                }
+    private func bars(lit: Bool) -> some View {
+        HStack(spacing: 2.2) {
+            ForEach(0..<60, id: \.self) { i in
+                RoundedRectangle(cornerRadius: 1).fill((i >= 50 ? Color.red : lit ? .lime : .white).opacity(lit ? 1 : i >= 50 ? 0.3 : 0.12))
             }
         }
     }
 }
 
-private struct Aiguille: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: r.midX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.maxY)); p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
-        p.closeSubpath()
-        return p
-    }
-}
-
-/// Jauge ronde à segments, pour l'essence et la batterie.
-private struct PetitCadran: View {
-    let name: String, value: String, part: Double, segments: Int, low: String, high: String, color: Color
+/// La moto en 3D, de profil et immobile. Les roues tournent avec la vitesse.
+private struct MotoProfil: View {
+    /// Cadre de la vue, en mètres : largeur, hauteur, et hauteur du centre au-dessus du sol.
+    static let width = 2.25, height = 1.45, center = 0.64
+    let speed: Double
+    @StateObject private var moto = MotoScene(small: true)
+    @State private var visible = false
+    @Environment(\.accessibilityReduceMotion) private var calme
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        ZStack {
-            Boitier(ring: 3)
-            ForEach(0..<segments, id: \.self) { i in
-                let step = 240.0 / Double(segments), on = (Double(i) + 0.5) / Double(segments) < part
-                Circle().trim(from: 0, to: (step - 4) / 360).rotation(.degrees(150 + Double(i) * step + 2))
-                    .stroke(on ? color : .white.opacity(0.14), lineWidth: 8).padding(12)
+        MotoVue(moto: moto, active: visible && phase == .active, interactive: false)
+            .opacity(moto.ready ? 1 : 0).animation(.easeOut(duration: 0.5), value: moto.ready)
+            .contentShape(Rectangle())
+            .onAppear {
+                visible = true
+                moto.calm = calme; moto.idleSpin = false
+                moto.yaw = 0; moto.pitch = 0.10; moto.target = SCNVector3(0, Float(Self.center), 0)
+                // Champ horizontal de 36 degrés.
+                moto.distance = Float(Self.width) / (2 * tan(.pi / 10))
+                moto.kmh = Float(speed)
             }
-            VStack(spacing: -1) {
-                Text(value).font(.system(size: 25, weight: .heavy).width(.condensed).monospacedDigit())
-                Text(name).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-            }.offset(y: 2)
-            HStack { Text(low); Spacer(); Text(high) }
-                .font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.8)).frame(width: 62).offset(y: 38)
-        }
-        .frame(width: 114, height: 114)
-        .accessibilityElement(children: .ignore).accessibilityLabel(name).accessibilityValue(value)
+            .onDisappear { visible = false }
+            .task { await moto.load() }
+            .onChange(of: speed) { moto.kmh = Float(speed) }
     }
 }
 
