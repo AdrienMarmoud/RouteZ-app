@@ -11,6 +11,13 @@ xcrun simctl launch "$DEV" $ID -apercu YES; sleep 4; xcrun simctl terminate "$DE
 python3 Outils/demo.py "$(xcrun simctl get_app_container "$DEV" $ID data)/Documents"
 shot() { xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$1.jpg"; }
 go() { n=$1; w=$2; shift 2; xcrun simctl launch --terminate-running-process "$DEV" $ID -apercu YES "$@"; sleep "$w"; shot "$n"; }
+# Seulement l'onglet Rouler, si demandé.
+[ "$DIRECT" = rouler ] && {
+  go rouler 40 -sansIntro YES -onglet 0
+  go rouler-direct 30 -sansIntro YES -onglet 0 -direct YES
+  go rouler-route 30 -sansIntro YES -onglet 0 -enRoute YES
+  exit 0
+}
 # Les écrans sans 3D d'abord : après la moto en 3D, le simulateur peut rester figé.
 go direct-essence 40 -sansIntro YES -onglet 3 -direct YES
 go direct-rouler 25 -sansIntro YES -onglet 0 -direct YES

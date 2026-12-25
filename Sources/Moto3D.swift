@@ -361,12 +361,18 @@ struct MotoPenchee: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        MotoVue(moto: moto, active: visible && phase == .active, interactive: false)
+        GeometryReader { g in
+            MotoVue(moto: moto, active: visible && phase == .active, interactive: false)
+                // Le champ est horizontal : le recul est calculé pour que la moto tienne toujours dans la hauteur.
+                .onChange(of: g.size, initial: true) { _, s in
+                    if s.height > 0 { moto.distance = Float(s.width / s.height) * 1.36 / (2 * tan(.pi / 10)) }
+                }
+        }
             .opacity(moto.ready ? 1 : 0).animation(.easeOut(duration: 0.5), value: moto.ready)
             .onAppear {
                 visible = true
                 moto.calm = calme; moto.idleSpin = false
-                moto.yaw = -.pi / 2; moto.pitch = 0.12; moto.distance = 3.3; moto.target = SCNVector3(0, 0.55, 0)
+                moto.yaw = -.pi / 2; moto.pitch = 0.12; moto.target = SCNVector3(0, 0.60, 0)
                 moto.lean = Float(lean); moto.kmh = Float(speed)
             }
             .onDisappear { visible = false }
