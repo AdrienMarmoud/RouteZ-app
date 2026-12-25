@@ -6,6 +6,9 @@ on:
       captures:
         description: Branche où ranger les captures
         default: apercu
+      direct:
+        description: Écrire oui pour ne prendre que les écrans « en direct »
+        default: ''
 jobs:
   ipa:
     runs-on: macos-15-intel
@@ -43,7 +46,9 @@ jobs:
           set -o pipefail
           xcodebuild -project RouteZ.xcodeproj -scheme RouteZ -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO build | tail -40
-      - run: bash Outils/captures.sh build/Build/Products/Release-iphonesimulator/RouteZ.app captures
+      - env:
+          DIRECT: ${{ inputs.direct }}
+        run: bash Outils/captures.sh build/Build/Products/Release-iphonesimulator/RouteZ.app captures
       - name: Ranger les captures
         if: always()
         env:
