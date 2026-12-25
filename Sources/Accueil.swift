@@ -145,17 +145,23 @@ struct Accueil: View {
 
     private var separator: some View { Rectangle().fill(.white.opacity(0.12)).frame(height: 1) }
 
+    /// Les rappels programmés dans la moto d'abord, puis les échéances du carnet.
     private var care: some View {
-        let next = Plan.all.compactMap { p in store.due(p).map { (plan: p, due: $0) } }.sorted { $0.due.ratio > $1.due.ratio }.prefix(2)
+        let own = store.bikeDues
+        let noted = Plan.all.compactMap { p in store.due(p).map { (name: p.name, due: $0) } }
+            .sorted { $0.due.ratio > $1.due.ratio }.prefix(own.isEmpty ? 2 : 1)
         return row("wrench.and.screwdriver.fill", "Prochain entretien", tab: 2) {
-            if next.isEmpty { Text("Note ta dernière vidange pour voir la prochaine.").font(.subheadline).foregroundStyle(.secondary) }
-            ForEach(next, id: \.plan.id) { item in
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(item.plan.name).font(.body.weight(.semibold))
-                    Barre(ratio: item.due.ratio)
-                    Text(item.due.text).font(.footnote).foregroundStyle(item.due.ratio >= 1 ? Color.red : .secondary)
-                }
-            }
+            if own.isEmpty, noted.isEmpty { Text("Note ta dernière vidange pour voir la prochaine.").font(.subheadline).foregroundStyle(.secondary) }
+            ForEach(own, id: \.name) { deadline($0.name, $0.due, source: "Prévu par la moto, ") }
+            ForEach(noted, id: \.name) { deadline($0.name, $0.due, source: "") }
+        }
+    }
+
+    private func deadline(_ name: String, _ due: Due, source: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(name).font(.body.weight(.semibold))
+            Barre(ratio: due.ratio)
+            Text(source + due.text).font(.footnote).foregroundStyle(due.ratio >= 1 ? Color.red : .secondary)
         }
     }
 
