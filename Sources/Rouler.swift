@@ -22,7 +22,7 @@ struct RideView: View {
             map
             dashboard.onGeometryChange(for: CGSize.self) { $0.size } action: { panel = $0 }
         }
-        .background(Color("Fond"))
+        .background(Self.fond)
         .overlay(alignment: .topTrailing) {
             if !recorder.recovered, let parked { findButton(parked).padding(.trailing, 16).padding(.top, 8) }
         }
@@ -38,6 +38,9 @@ struct RideView: View {
 
     // MARK: Carte
 
+    /// Opaque : la carte continue derrière le tableau de bord.
+    private static let fond = Color(red: 0.043, green: 0.047, blue: 0.055)
+
     private var map: some View {
         Map(position: $camera) {
             UserAnnotation()
@@ -48,7 +51,7 @@ struct RideView: View {
         }
         .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .including([.gasStation])))
         // La position et la mention légale restent dans la partie visible, au-dessus du tableau de bord.
-        .safeAreaPadding(.bottom, max(0, panel.height - Dome.rise(panel.width)))
+        .safeAreaPadding(.bottom, max(0, panel.height - 12))
         .overlay(alignment: .top) {
             LinearGradient(colors: [.black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom)
                 .frame(height: 120).ignoresSafeArea().allowsHitTesting(false)
@@ -87,8 +90,9 @@ struct RideView: View {
         .padding(.horizontal, 16).padding(.bottom, 14)
         .frame(maxWidth: .infinity)
         .background {
-            Dome().fill(LinearGradient(colors: [Color(white: 0.15), Color("Fond")], startPoint: .top, endPoint: .center))
+            Dome().fill(LinearGradient(colors: [Color(white: 0.15), Self.fond], startPoint: .top, endPoint: .center))
                 .shadow(color: .black.opacity(0.7), radius: 18, y: -2)
+                .ignoresSafeArea(edges: .bottom)
         }
         .overlay(alignment: .top) { Cadran(speed: recorder.speed, ignition: ignition) }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
@@ -111,7 +115,7 @@ struct RideView: View {
                 }
             }
         }
-        .frame(height: bike.live || recorder.recovered ? 150 : 180)
+        .frame(height: bike.live || recorder.recovered ? 164 : 196)
     }
 
     /// Infos de la moto, seulement quand le direct est actif.
@@ -245,7 +249,7 @@ private struct Cadran: View {
     private func arc(_ f: Double) -> some Shape { Circle().trim(from: 0, to: span / 360 * f) }
 }
 
-/// Route en perspective sous la moto. Les pointillés défilent avec la vitesse.
+/// Route en perspective sous la moto. Les traits des bords défilent avec la vitesse.
 private struct Route: View {
     let speed: Double
     @State private var start = Date()
@@ -266,16 +270,20 @@ private struct Route: View {
                     p.closeSubpath()
                     return p
                 }
-                g.fill(band(0, 0, 1, 1), with: .linearGradient(Gradient(colors: [.clear, .white.opacity(0.10)]),
+                g.fill(band(0, 0, 1, 1), with: .linearGradient(Gradient(colors: [.clear, .white.opacity(0.08), .clear]),
                                                               startPoint: point(0, 0), endPoint: point(0, 1)))
+                let fade = Gradient(stops: [.init(color: .clear, location: 0), .init(color: .lime, location: 0.75), .init(color: .clear, location: 1)])
+                let shade = GraphicsContext.Shading.linearGradient(fade, startPoint: point(0, 0), endPoint: point(0, 1))
                 for side in [-1.0, 1.0] {
-                    g.fill(band(side, 0, 1, 0.018), with: .linearGradient(Gradient(colors: [.clear, .lime.opacity(0.9)]),
-                                                                         startPoint: point(0, 0), endPoint: point(0, 1)))
-                }
-                for i in 0..<6 {
-                    // Au carré : les traits s'écartent et accélèrent en approchant.
-                    let a = (Double(i) + run.truncatingRemainder(dividingBy: 1)) / 6, b = min(1, a + 0.08)
-                    g.fill(band(0, a * a, b * b, 0.025), with: .color(.white.opacity(0.5 * a)))
+                    var line = g
+                    line.opacity = 0.4
+                    line.fill(band(side, 0, 1, 0.015), with: shade)
+                    guard speed >= 3 else { continue }
+                    for i in 0..<6 {
+                        // Au carré : les traits s'écartent et accélèrent en approchant.
+                        let a = (Double(i) + run.truncatingRemainder(dividingBy: 1)) / 6, b = min(1, a + 0.08)
+                        g.fill(band(side, a * a, b * b, 0.03), with: shade)
+                    }
                 }
             }
         }
