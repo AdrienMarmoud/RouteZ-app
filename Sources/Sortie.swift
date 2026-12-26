@@ -122,7 +122,7 @@ struct RideDetail: View {
             Chart(sampled, id: \.time) { mark($0).foregroundStyle(Color.lime.opacity(zero ? 0.75 : 1)) }
                 .chartYScale(domain: .automatic(includesZero: zero)).frame(height: height)
                 .mask(alignment: .leading) {
-                    GeometryReader { g in Rectangle().frame(width: g.size.width * drawn) }.animation(.linear(duration: 0.05), value: drawn)
+                    GeometryReader { g in Rectangle().padding(.vertical, -12).frame(width: g.size.width * drawn) }.animation(.linear(duration: 0.05), value: drawn)
                 }
         }
     }
