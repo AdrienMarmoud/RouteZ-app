@@ -25,6 +25,7 @@ final class Pilote: NSObject, UNUserNotificationCenterDelegate {
     func start() {
         guard links.isEmpty else { return }
         UNUserNotificationCenter.current().delegate = self
+        recorder.follow(bike)
         recorder.onPoint = { [bike] in bike.note(speed: $0, lean: $1) }
         bike.$infos.sink { [weak self] in self?.store.note($0) }.store(in: &links)
         // Captures automatiques : valeurs inventées, aucune automatisation.

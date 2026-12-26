@@ -18,6 +18,14 @@ go() { n=$1; w=$2; shift 2; xcrun simctl launch --terminate-running-process "$DE
   go rouler-route 30 -sansIntro YES -onglet 0 -enRoute YES
   exit 0
 }
+# Seulement le bilan de sortie, si demandé : avec la moto, puis une ancienne sortie sans elle.
+[ "$DIRECT" = sortie ] && {
+  go sorties 45 -sansIntro YES -onglet 1
+  go sortie 40 -sansIntro YES -onglet 1 -sortie 0
+  go sortie-bas 40 -sansIntro YES -onglet 1 -sortie 0 -bas YES
+  go sortie-ancienne 40 -sansIntro YES -onglet 1 -sortie 1 -bas YES
+  exit 0
+}
 # Seulement le tableau de bord de la moto, si demandé.
 [ "$DIRECT" = accueil ] && {
   go reglages 60 -sansIntro YES -reglages YES

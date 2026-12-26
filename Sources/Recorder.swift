@@ -15,6 +15,30 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
     /// Appelé à chaque point GPS d'une sortie : vitesse (km/h) et angle estimé (degrés).
     var onPoint: ((Double, Double) -> Void)?
 
+    private weak var moto: Bike?
+    private var reading: AnyCancellable?
+
+    /// Ajoute au bilan de chaque sortie ce que la moto donne en direct.
+    func follow(_ bike: Bike) {
+        moto = bike
+        // Le régime change plus vite que le GPS : son maximum est pris à chaque lecture.
+        reading = bike.$infos.sink { [weak self] infos in
+            guard let self, running, moto?.live == true, let rpm = infos.rpm, rpm > (ride?.bike?.maxRpm ?? 0) else { return }
+            var b = ride?.bike ?? RideBike()
+            b.maxRpm = rpm
+            ride?.bike = b
+        }
+    }
+
+    /// Un pas de GPS en roulant : temps dans le rapport engagé et essence consommée.
+    private func add(_ infos: Infos, to ride: inout Ride, seconds: Double, km: Double) {
+        var b = ride.bike ?? RideBike()
+        if let g = infos.gear, b.gears.indices.contains(g) { b.gears[g] += seconds }
+        if let c = infos.instantConsumption { b.liters += c * km / 100; b.litersKm += km }
+        if let t = infos.temperature { b.maxTemperature = max(b.maxTemperature ?? t, t) }
+        ride.bike = b
+    }
+
     private let manager = CLLocationManager()
     private var last: CLLocation?
     private var waiting = false
@@ -187,7 +211,10 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
                 guard dt > 0 else { continue }
                 if v > 1 {
                     r.meters += l.distance(from: p)
-                    if dt < 10 { r.moving += dt }
+                    if dt < 10 {
+                        r.moving += dt
+                        if dt < 2.5, let moto, moto.live { add(moto.infos, to: &r, seconds: dt, km: l.distance(from: p) / 1000) }
+                    }
                 }
                 // Angle estimé : tan(angle) = vitesse x taux de virage / g.
                 if v > 8, dt < 3, l.course >= 0, p.course >= 0 {
