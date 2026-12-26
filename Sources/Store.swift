@@ -5,6 +5,8 @@ import UserNotifications
 
 struct Point: Codable {
     var lat: Double, lon: Double, alt: Double, speed: Double, time: Date
+    /// Lus sur la moto au même moment, absents sans elle. `gear` vaut 0 au point mort, `conso` est en L/100 km.
+    var rpm: Int?, gear: Int?, dash: Int?, conso: Double?
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
 }
 
@@ -17,6 +19,12 @@ struct Ride: Codable, Identifiable {
     var moving = 0.0
     var maxSpeed = 0.0
     var maxLean = 0.0
+    /// Régime le plus haut lu sur la moto, plus fin que celui des points.
+    var maxRpm: Int?
+    /// Litres brûlés, additionnés d'après la conso du moment. À vérifier.
+    var fuel: Double?
+    /// Démarrée toute seule.
+    var auto: Bool?
     var km: Double { meters / 1000 }
     var average: Double { moving > 0 ? meters / moving * 3.6 : 0 }
 }
