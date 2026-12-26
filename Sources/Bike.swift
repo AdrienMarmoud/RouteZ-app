@@ -3,7 +3,8 @@ import Combine
 import CoreBluetooth
 
 /// Liaison Bluetooth avec la moto. Elle liste, lit et écoute.
-/// Elle n'envoie que les messages de `Demande` : compteurs et direct après un appui sur « Lire en direct »,
+/// Elle n'envoie que les messages de `Demande` : compteurs et direct après un appui sur « Lire en direct »
+/// ou, si « Tout automatique » est activé, dès que la moto est prête ;
 /// réglages après un appui sur un mode dans le scanner. Aucun ne change un réglage.
 final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     struct Found: Identifiable {
@@ -11,6 +12,8 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
         /// Reconnu comme la moto : déjà connecté une fois, nom ou service Kawasaki.
         let isBike: Bool
     }
+
+    static let shared = Bike()
 
     @Published private(set) var found: [Found] = []
     @Published private(set) var state = "Bluetooth non démarré"
@@ -20,7 +23,7 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     @Published private(set) var tableau: Tableau?
     @Published private(set) var connected: CBPeripheral?
     @Published private(set) var scanning = false
-    /// Vrai entre l'appui sur « Lire en direct » et la déconnexion.
+    /// Vrai entre le début de la lecture et la déconnexion.
     @Published private(set) var live = false
     @Published private(set) var liveNote: String?
     @Published private(set) var infos = Infos()
@@ -61,7 +64,20 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     /// À l'ouverture de l'appli : retrouve la moto déjà connue. Se connecter n'envoie aucune demande.
     func resume() {
         guard central == nil, Self.knownID != nil else { return }
-        central = CBCentralManager(delegate: self, queue: .main)
+        central = makeCentral()
+    }
+
+    /// L'identifiant permet à iOS de réveiller l'appli quand la moto attendue apparaît.
+    private func makeCentral() -> CBCentralManager {
+        CBCentralManager(delegate: self, queue: .main, options: [CBCentralManagerOptionRestoreIdentifierKey: "fr.adrien.routez.moto"])
+    }
+
+    /// iOS rend la moto qu'il attendait ou à laquelle l'appli était reliée. Appelé avant l'état du Bluetooth.
+    func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
+        let bikes = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
+        guard let bike = bikes.first(where: { $0.state == .connected }) ?? bikes.first else { return }
+        if bike.state == .connected { prepare(bike, name: bike.name ?? "moto") } else { pending = bike }
+        write("Appli réveillée par iOS")
     }
 
     /// Une moto appairée se relie à l'iPhone et cesse de s'annoncer : la recherche ne la voit plus, il faut la demander à iOS.
@@ -80,7 +96,7 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
         found = []
         wantsScan = true
         stayConnected = true
-        if central == nil { central = CBCentralManager(delegate: self, queue: .main) } else { beginScan() }
+        if central == nil { central = makeCentral() } else { beginScan() }
     }
 
     private func beginScan() {
@@ -266,10 +282,19 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
-        case .poweredOn: state = "Bluetooth prêt"; if wantsScan { beginScan() } else { reachKnown() }
+        case .poweredOn:
+            state = "Bluetooth prêt"
+            if let p = connected { if p.state == .connected { opened(p) } else { connected = nil } }
+            if wantsScan { beginScan() } else { reachKnown() }
         case .poweredOff: state = "Active le Bluetooth"
         case .unauthorized: state = "Autorise le Bluetooth dans Réglages"
         default: state = "Bluetooth indisponible"
+        }
+        if central.state != .poweredOn {
+            // Les liaisons sont perdues sans autre message.
+            pending = nil
+            scanning = false
+            if connected != nil { save(); stopLive(); connected = nil }
         }
     }
 
@@ -286,6 +311,10 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         if connected == nil { prepare(peripheral, name: peripheral.name ?? "moto") }
         guard connected?.identifier == peripheral.identifier else { central.cancelPeripheralConnection(peripheral); return }
+        opened(peripheral)
+    }
+
+    private func opened(_ peripheral: CBPeripheral) {
         state = "Connecté"
         write("Connecté")
         peripheral.discoverServices(nil)
@@ -338,6 +367,8 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
             if p.contains(.write) || p.contains(.writeWithoutResponse) { names.append("écriture") }
             write("  \(service.uuid) > \(c.uuid) [\(names.joined(separator: ", "))]")
             if c.uuid == Self.demandes { channel = c; checkReady() }
+            // Après un réveil par iOS, l'écoute est parfois déjà active.
+            if c.isNotifying { listening.insert(c.uuid); checkReady() }
             if p.contains(.read) { peripheral.readValue(for: c) }
             if p.contains(.notify) || p.contains(.indicate) { peripheral.setNotifyValue(true, for: c) }
         }

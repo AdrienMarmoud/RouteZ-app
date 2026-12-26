@@ -5,9 +5,10 @@ extension Color { static let lime = Color(red: 0.70, green: 0.88, blue: 0.12) }
 
 @main
 struct RouteZApp: App {
-    @StateObject private var store = Store()
-    @StateObject private var recorder = Recorder()
-    @StateObject private var bike = Bike()
+    @UIApplicationDelegateAdaptor(Demarrage.self) private var demarrage
+    @StateObject private var store = Store.shared
+    @StateObject private var recorder = Recorder.shared
+    @StateObject private var bike = Bike.shared
     /// Le tableau de bord de la moto (4) s'ouvre en premier.
     @State private var tab = UserDefaults.standard.object(forKey: "onglet") == nil ? 4 : UserDefaults.standard.integer(forKey: "onglet")
     @State private var intro = !UserDefaults.standard.bool(forKey: "sansIntro")
@@ -31,12 +32,6 @@ struct RouteZApp: App {
             .alert("Problème", isPresented: Binding(get: { store.problem != nil }, set: { if !$0 { store.problem = nil } })) {
                 Button("OK") {}
             } message: { Text(store.problem ?? "") }
-            .onReceive(bike.$infos) { store.note($0) }
-            .onAppear {
-                recorder.onPoint = { [weak moto = bike] in moto?.note(speed: $0, lean: $1) }
-                if UserDefaults.standard.bool(forKey: "direct") { bike.demo() } else { bike.resume() }
-                if UserDefaults.standard.bool(forKey: "enRoute") { recorder.demo() }
-            }
             .task {
                 guard !UserDefaults.standard.bool(forKey: "apercu") else { return }
                 _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])

@@ -4,6 +4,8 @@ import CoreLocation
 
 /// Enregistre la sortie au GPS, y compris écran verrouillé.
 final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
+    static let shared = Recorder()
+
     @Published private(set) var ride: Ride?
     @Published private(set) var points: [Point] = []
     @Published private(set) var speed = 0.0
@@ -17,6 +19,49 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
     private var last: CLLocation?
     private var waiting = false
     private var watching = false
+    /// GPS allumé moteur tournant, pour ne pas perdre le début de la sortie.
+    private(set) var armed = false
+    /// Contact coupé : aucun point n'est ajouté, pour ne pas suivre le pilote à pied.
+    private(set) var held = false
+
+    var canStartInBackground: Bool { manager.authorizationStatus == .authorizedAlways }
+    @Published private(set) var permission = CLAuthorizationStatus.notDetermined
+
+    func askAlways() { manager.requestAlwaysAuthorization() }
+
+    func arm(_ on: Bool) {
+        guard on != armed else { return }
+        armed = on
+        guard !running else { return }
+        if on, [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus) {
+            manager.allowsBackgroundLocationUpdates = true
+            manager.startUpdatingLocation()
+        } else {
+            manager.allowsBackgroundLocationUpdates = false
+            watch(watching)
+        }
+    }
+
+    func hold(_ on: Bool) {
+        held = on
+        if on { speed = 0; lean = 0 }
+    }
+
+    /// Démarre sans appui. Renvoie faux si la position n'est pas autorisée.
+    func startAuto(_ store: Store) -> Bool {
+        guard !running, [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus) else { return false }
+        // Une sortie coupée il y a longtemps n'est pas la même : elle est rangée avant.
+        if recovered, Date().timeIntervalSince(points.last?.time ?? .distantPast) > Conduite.patience { finish(into: store) }
+        begin()
+        ride?.auto = true
+        return true
+    }
+
+    /// Range une sortie automatique laissée en plan par une coupure de l'appli.
+    func settle(into store: Store) {
+        guard recovered, ride?.auto == true, Date().timeIntervalSince(points.last?.time ?? .distantPast) > Conduite.patience else { return }
+        finish(into: store)
+    }
 
     /// Vitesse GPS hors sortie, seulement pendant que le tableau de bord est affiché. Rien n'est enregistré.
     func watch(_ on: Bool) {
@@ -24,7 +69,7 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
         guard !running else { return }
         if on, [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus) {
             manager.startUpdatingLocation()
-        } else {
+        } else if !armed {
             manager.stopUpdatingLocation()
             speed = 0
             located = false
@@ -67,6 +112,7 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
     private func begin() {
         if ride == nil { ride = Ride(); points = [] }
         last = nil
+        held = false
         running = true
         manager.allowsBackgroundLocationUpdates = true
         manager.showsBackgroundLocationIndicator = true
@@ -89,6 +135,8 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
         points = []
         speed = 0
         lean = 0
+        held = false
+        armed = false
         manager.allowsBackgroundLocationUpdates = false
         watch(watching)
         try? FileManager.default.removeItem(at: Self.draftFile)
@@ -111,6 +159,7 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        permission = manager.authorizationStatus
         guard waiting, manager.authorizationStatus != .notDetermined else { return }
         waiting = false
         start()
@@ -124,6 +173,10 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
             // Un point peut encore arriver juste après l'arrêt.
             if watching, let l = locations.last { speed = located ? max(0, l.speed) * 3.6 : 0 }
             return
+        }
+        if held {
+            // Moto coupée mais ça roule : c'est le Bluetooth qui a lâché, la sortie continue.
+            if let l = locations.last, located, l.speed * 3.6 > Conduite.rolling { held = false; last = nil } else { return }
         }
         guard var r = ride else { return }
         for l in locations where l.horizontalAccuracy >= 0 && l.horizontalAccuracy < 30 && l.timestamp >= r.start {

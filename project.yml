@@ -15,13 +15,14 @@ targets:
         # Textes en français : sans cela, iOS écrit les dates et les messages système en anglais.
         CFBundleDevelopmentRegion: fr
         CFBundleLocalizations: [fr]
-        CFBundleShortVersionString: "1.9"  # à augmenter à chaque mise à jour, affiché dans l'onglet Moto
-        CFBundleVersion: "9"
+        CFBundleShortVersionString: "2.0"  # à augmenter à chaque mise à jour, affiché dans l'onglet Moto
+        CFBundleVersion: "10"
         UILaunchScreen:
           UIColorName: Fond
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [location, bluetooth-central]
         NSLocationWhenInUseUsageDescription: Pour enregistrer tes sorties et retrouver ta moto.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Pour démarrer la sortie tout seul quand tu roules, téléphone dans la poche.
         NSBluetoothAlwaysUsageDescription: Pour se connecter à ta moto.
     settings:
       base:

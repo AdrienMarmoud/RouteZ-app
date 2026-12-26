@@ -307,6 +307,8 @@ private struct MotoProfil: View {
 /// Mène à la lecture en direct en deux appuis : chercher la moto, puis lire. Rien n'est demandé à la moto avant le second.
 private struct BoutonMoto: View {
     @EnvironmentObject var bike: Bike
+    @EnvironmentObject var recorder: Recorder
+    @AppStorage("auto") private var auto = true
 
     var body: some View {
         VStack(spacing: 10) {
@@ -328,6 +330,7 @@ private struct BoutonMoto: View {
                     hint("\(bike.state). Les autres appareils trouvés sont dans Connexion et réglages.")
                 } else if bike.state != "Bluetooth non démarré" { hint(bike.state) }
             }
+            if auto, recorder.permission != .authorizedAlways { AutoriserToujours().font(.footnote.weight(.semibold)) }
         }
     }
 

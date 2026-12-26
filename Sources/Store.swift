@@ -2,11 +2,10 @@ import Foundation
 import Combine
 import CoreLocation
 import UserNotifications
+import UIKit
 
 struct Point: Codable {
     var lat: Double, lon: Double, alt: Double, speed: Double, time: Date
-    /// Lus sur la moto au même moment, absents sans elle. `gear` vaut 0 au point mort, `conso` est en L/100 km.
-    var rpm: Int?, gear: Int?, dash: Int?, conso: Double?
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
 }
 
@@ -19,11 +18,7 @@ struct Ride: Codable, Identifiable {
     var moving = 0.0
     var maxSpeed = 0.0
     var maxLean = 0.0
-    /// Régime le plus haut lu sur la moto, plus fin que celui des points.
-    var maxRpm: Int?
-    /// Litres brûlés, additionnés d'après la conso du moment. À vérifier.
-    var fuel: Double?
-    /// Démarrée toute seule.
+    /// Démarrée toute seule par la moto.
     var auto: Bool?
     var km: Double { meters / 1000 }
     var average: Double { moving > 0 ? meters / moving * 3.6 : 0 }
@@ -36,6 +31,8 @@ struct Fill: Codable, Identifiable {
     var liters = 0.0
     var price = 0.0
     var full = true
+    /// Plein détecté par la jauge : litres et prix sont des estimations, à corriger.
+    var estimated: Bool?
 }
 
 struct Service: Codable, Identifiable {
@@ -100,16 +97,31 @@ struct LastInfos: Codable {
 }
 
 final class Store: ObservableObject {
+    /// Partagé avec `Pilote`, qui travaille aussi quand l'appli est réveillée sans écran.
+    static let shared = Store()
     @Published var book = Book() { didSet { save() } }
     @Published var problem: String?
     static let tank = 17.0
     private var loaded = false
+    private var waiting: AnyCancellable?
 
     static var folder: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
     static var file: URL { folder.appendingPathComponent("carnet.json") }
     static func trackFile(_ id: UUID) -> URL { folder.appendingPathComponent("trace-\(id.uuidString).json") }
 
     init() {
+        // Réveillée par la moto avant le premier déverrouillage, l'appli ne peut pas lire le carnet : ne surtout pas l'écraser.
+        if FileManager.default.fileExists(atPath: Self.file.path), (try? Data(contentsOf: Self.file)) == nil {
+            waiting = NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)
+                .merge(with: NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification))
+                .sink { [weak self] _ in self?.load() }
+        } else { load() }
+    }
+
+    private func load() {
+        guard !loaded else { return }
+        if FileManager.default.fileExists(atPath: Self.file.path), (try? Data(contentsOf: Self.file)) == nil { return }
+        waiting = nil
         if let data = try? Data(contentsOf: Self.file) {
             do {
                 book = try JSONDecoder().decode(Book.self, from: data)
@@ -146,7 +158,6 @@ final class Store: ObservableObject {
         if b.odometer > 0, (b.lastInfos?.date ?? .distantPast) < ride.start { b.odometer += ride.km }
         if let p = points.last { b.parkedLat = p.lat; b.parkedLon = p.lon; b.parkedAt = p.time }
         book = b
-        remind()
         return true
     }
 
@@ -206,15 +217,9 @@ final class Store: ObservableObject {
             .sorted { $0.due.ratio > $1.due.ratio }
     }
 
-    private func remind() {
-        let late = Plan.all.filter { (due($0)?.ratio ?? 0) >= 0.95 }.map(\.name)
-        guard !late.isEmpty else { return }
-        let content = UNMutableNotificationContent()
-        content.title = "Entretien à prévoir"
-        content.body = late.joined(separator: ", ")
-        UNUserNotificationCenter.current().add(UNNotificationRequest(
-            identifier: "entretien", content: content,
-            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)))
+    /// Entretiens dépassés ou tout proches : ceux de la moto, puis ceux du carnet.
+    var soon: [String] {
+        bikeDues.filter { $0.due.ratio >= 0.95 }.map(\.name) + Plan.all.filter { (due($0)?.ratio ?? 0) >= 0.95 }.map(\.name)
     }
 
     // MARK: Essence
@@ -239,9 +244,20 @@ final class Store: ObservableObject {
         if let r = infos.reminders, book.reminderReading?.reminders != r || Date().timeIntervalSince(book.reminderReading?.date ?? .distantPast) > 3600 {
             book.reminderReading = ReminderReading(reminders: r, odometer: infos.odometer)
         }
-        guard let bars = infos.fuelBars else { return }
+        guard loaded, let bars = infos.fuelBars else { return }
         if let r = book.fuelReading, r.bars == bars, r.consumption == infos.consumption, r.range == infos.range || infos.range == nil, Date().timeIntervalSince(r.date) < 60 { return }
         book.fuelReading = FuelReading(bars: bars, consumption: infos.consumption, range: infos.range)
+    }
+
+    /// Compare la jauge d'avant l'arrêt à celle d'après. Renvoie le plein ajouté, s'il y en a un.
+    func detectFill(since before: FuelReading, price: Double?) -> Fill? {
+        guard let now = book.fuelReading, now.date > before.date, !book.fills.contains(where: { $0.date > before.date }),
+              let liters = Ravitaillement.liters(before: before, after: now, tank: Self.tank) else { return nil }
+        // Datée de la lecture : la jauge qui l'a révélé reste valable.
+        let fill = Fill(date: now.date, km: book.odometer, liters: liters, price: price.map { ($0 * liters * 100).rounded() / 100 } ?? 0,
+                        full: now.bars == 6, estimated: true)
+        book.fills.append(fill)
+        return fill
     }
 
     /// Ce qu'il manque pour remplir le réservoir.
@@ -254,6 +270,8 @@ final class Store: ObservableObject {
     var consumption: Double? {
         var previous: Double?, liters = 0.0, total = 0.0, distance = 0.0
         for fill in book.fills.sorted(by: { $0.km < $1.km }) {
+            // Un plein estimé fausserait le calcul : on repart du suivant.
+            if fill.estimated == true { previous = nil; liters = 0; continue }
             if previous != nil { liters += fill.liters }
             guard fill.full else { continue }
             if let p = previous, fill.km > p { total += liters; distance += fill.km - p }

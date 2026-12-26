@@ -36,7 +36,7 @@ struct DirectSection: View {
             if let note = bike.liveNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
         } header: { Text("En direct") } footer: {
             Text(bike.live ? "L'angle vient du téléphone : ta moto ne l'envoie pas dans ces messages."
-                 : bike.canRead ? "RouteZ demandera à la moto ses infos, comme Rideology. Aucun réglage n'est modifié. Premier essai à l'arrêt, dehors."
+                 : bike.canRead ? "RouteZ demandera à la moto ses infos, comme Rideology. Aucun réglage n'est modifié."
                  : "Connecte d'abord ta moto, juste en dessous.")
         }
     }

@@ -36,7 +36,7 @@ struct Flux: Identifiable {
     }
 }
 
-/// Scanner : tout ce que la moto envoie, en direct, puis une capture guidée à l'arrêt. Il n'envoie rien à la moto : il pose des repères dans le journal.
+/// Scanner : tout ce que la moto envoie, en direct, puis une capture guidée à l'arrêt. Il pose des repères dans le journal.
 struct ScannerView: View {
     private struct Step: Identifiable {
         let id: Int, title: String, help: String
@@ -75,7 +75,7 @@ struct ScannerView: View {
                 }
                 LabeledContent("Trames reçues", value: "\(bike.flux.map(\.count).reduce(0, +))")
             } footer: {
-                Text("Moto à l'arrêt, sur la béquille, contact mis, Rideology fermée. L'écoute n'envoie rien.")
+                Text("Moto à l'arrêt, sur la béquille, contact mis, Rideology fermée. RouteZ ne change aucun réglage de la moto.")
             }
             if !bike.flux.isEmpty {
                 Section {

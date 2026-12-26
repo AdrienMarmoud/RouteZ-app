@@ -102,6 +102,7 @@ struct FillForm: View {
                 NumberRow(label: "Kilométrage", value: $fill.km)
                 NumberRow(label: "Litres", value: $fill.liters)
                 NumberRow(label: "Prix payé (€)", value: $fill.price)
+                if fill.estimated == true { Text("Plein détecté par la jauge. Corrige les litres et le prix avec ton ticket.").font(.footnote).foregroundStyle(.secondary) }
                 Toggle("Réservoir rempli à ras", isOn: $fill.full)
                 if exists {
                     Button("Supprimer", role: .destructive) { store.book.fills.removeAll { $0.id == fill.id }; dismiss() }
@@ -113,8 +114,11 @@ struct FillForm: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
                         var b = store.book
-                        b.fills.removeAll { $0.id == fill.id }
-                        b.fills.append(fill)
+                        // Saisir le vrai plein remplace celui que RouteZ avait estimé au même arrêt.
+                        b.fills.removeAll { $0.id == fill.id || ($0.estimated == true && abs($0.km - fill.km) < 20) }
+                        var real = fill
+                        real.estimated = nil
+                        b.fills.append(real)
                         b.odometer = max(b.odometer, fill.km)
                         store.book = b
                         dismiss()
@@ -138,6 +142,7 @@ struct BikeView: View {
     var body: some View {
         List {
             DirectSection()
+            AutoSection()
             Section {
                 NavigationLink { ScannerView() } label: { Label("Scanner la moto", systemImage: "dot.radiowaves.left.and.right").font(.headline) }
             } footer: { Text("Affiche tout ce que la moto envoie en Bluetooth.") }

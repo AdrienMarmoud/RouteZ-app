@@ -48,8 +48,8 @@ Les réponses arrivent sur `399AAFB7…` (S) et `160C5A35…` (L) : identifiant,
 
 Confirmés par rapport à Rideology : compteur, trips, temps. Vitesse et rapport confirmés sur une sortie : la vitesse suit le GPS (environ 5 % au-dessus), et les tours par km/h baissent à chaque rapport, de 1 à 6. Jauge confirmée réservoir plein seulement. Le régime suit les coups de gaz, et la tension passe de 12,3 à 14,6 V moteur tournant.
 
-`Bike.swift` n'envoie que `02` et `01` après un appui sur « Lire en direct », et `06` (lecture des réglages) après un appui sur un mode dans le scanner
-(type `Demande`). Une moto appairée se relie à l'iPhone et ne s'annonce plus : `reachKnown` la demande à iOS par son identifiant. Après une coupure, l'appli se reconnecte mais ne relance pas la lecture. N'ajoute aucun autre message sans l'accord d'Adrien :
+`Bike.swift` n'envoie que `02` et `01`, après un appui sur « Lire en direct » ou dès que la moto est prête si « Tout automatique » est activé, et `06` (lecture des réglages) après un appui sur un mode dans le scanner
+(type `Demande`). Une moto appairée se relie à l'iPhone et ne s'annonce plus : `reachKnown` la demande à iOS par son identifiant. N'ajoute aucun autre message sans l'accord d'Adrien :
 `05` règle l'heure, `13` envoie le nom du téléphone, et le rôle de `14` est inconnu.
 
 `Capture.swift` (écran « Scanner la moto ») montre toutes les trames et guide une capture à l'arrêt. Pendant une sortie en direct, la vitesse et l'angle
@@ -59,3 +59,15 @@ estimés au GPS sont notés dans le journal, sans la position, pour comparer ave
 
 La jauge et la conso lues sur la moto sont gardées dans le carnet (`FuelReading`) jusqu'au plein suivant. Une barre vaut un sixième du réservoir de 17 L : c'est une hypothèse, d'où les fourchettes.
 Le prix au litre est la moyenne nationale publiée par https://data.economie.gouv.fr, demandée au plus deux fois par jour, sans envoyer de position. Un prix saisi à la main la remplace.
+
+## Automatisation
+
+`Pilote.swift` est lancé par `Demarrage` (délégué de l'appli), même quand iOS réveille l'appli sans l'afficher : il relie moto, GPS et carnet.
+iOS réveille l'appli grâce à la connexion Bluetooth en attente et à l'identifiant de restauration, sauf si elle a été fermée en la balayant.
+Pour démarrer le GPS à ce moment-là, la position doit être sur « Toujours ».
+
+- `Conduite.swift` décide, sans GPS ni Bluetooth, donc testable seul : départ à 8 km/h, pause à la coupure du contact, fin 5 minutes après.
+  Si le Bluetooth lâche en roulant, la sortie continue au GPS. Une sortie démarrée à la main n'est jamais arrêtée toute seule.
+- `Vigie` (même fichier) : essence à 1 barre ou 40 km, moins de 11,8 V moteur arrêté, moins de 13 V moteur tournant.
+- `Ravitaillement` (`Plein.swift`) : plein détecté si la jauge gagne 2 barres, ou 1 barre et 50 km d'autonomie, entre deux contacts.
+  Il est marqué estimé et ne compte pas dans la conso de plein à plein.

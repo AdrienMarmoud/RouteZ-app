@@ -8,6 +8,17 @@ struct FuelReading: Codable, Equatable {
     var date = Date()
 }
 
+/// Repère un plein entre deux lectures de la jauge.
+enum Ravitaillement {
+    /// Une seule barre de plus peut venir de l'essence qui bouge ou de la béquille : l'autonomie doit alors le confirmer.
+    static func liters(before: FuelReading, after: FuelReading, tank: Double) -> Double? {
+        let bars = after.bars - before.bars
+        let gained = before.range.flatMap { b in after.range.map { $0 - b } }
+        guard bars >= 2 || (bars == 1 && (gained ?? 0) >= 50) else { return nil }
+        return (Double(bars) * tank / 6).rounded()
+    }
+}
+
 enum Carburant: String, CaseIterable, Identifiable {
     case e10, sp95, sp98
     var id: String { rawValue }
@@ -42,7 +53,24 @@ struct Tarifs: Codable, Equatable {
     var prices: [String: Double]
     var date = Date()
 
+    /// Prix au litre choisi dans Essence : le sien, sinon la moyenne en France.
+    static var current: Double? {
+        let d = UserDefaults.standard
+        if d.double(forKey: "monPrix") > 0 { return d.double(forKey: "monPrix") }
+        guard let data = d.data(forKey: "tarifs"), let t = try? JSONDecoder().decode(Tarifs.self, from: data) else { return nil }
+        return t.prices[d.string(forKey: "carburant") ?? Carburant.sp95.rawValue]
+    }
+
     static let url = URL(string: "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records?select=avg(e10_prix)%20as%20e10%2Cavg(sp95_prix)%20as%20sp95%2Cavg(sp98_prix)%20as%20sp98&limit=1")!
+
+    /// Met à jour la moyenne gardée sur le téléphone, deux fois par jour au plus.
+    static func refresh() async {
+        let d = UserDefaults.standard
+        if let old = d.data(forKey: "tarifs"), let t = try? JSONDecoder().decode(Tarifs.self, from: old), Date().timeIntervalSince(t.date) < 12 * 3600 { return }
+        guard let (data, reply) = try? await URLSession.shared.data(from: url), (reply as? HTTPURLResponse)?.statusCode == 200,
+              let t = Tarifs(json: data), let encoded = try? JSONEncoder().encode(t) else { return }
+        d.set(encoded, forKey: "tarifs")
+    }
 
     init?(json: Data) {
         struct Reply: Decodable { let results: [[String: Double?]] }

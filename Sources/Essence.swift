@@ -31,7 +31,7 @@ struct FuelView: View {
                         ForEach(Array(store.book.fills.sorted { $0.km > $1.km }.enumerated()), id: \.element.id) { i, f in
                             Button { editing = f } label: {
                                 VStack(alignment: .leading) {
-                                    Text("\(String(format: "%.2f", f.liters)) L, \(String(format: "%.2f", f.price)) €")
+                                    Text(f.estimated == true ? "Environ \(Int(f.liters)) L, \(Int(f.price.rounded())) €, à corriger" : "\(String(format: "%.2f", f.liters)) L, \(String(format: "%.2f", f.price)) €")
                                     Text("\(f.date.formatted(date: .abbreviated, time: .omitted)), \(Int(f.km)) km\(f.full ? "" : ", partiel")")
                                         .font(.subheadline).foregroundStyle(.secondary)
                                 }
@@ -120,7 +120,7 @@ struct PrixPlein: View {
             Picker("Carburant", selection: $fuel) { ForEach(Carburant.allCases) { Text($0.name).tag($0) } }
             NumberRow(label: "Mon prix au litre (€)", value: $mine)
         } header: { Text("Faire le plein") } footer: { Text(source) }
-        .task { await refresh() }
+        .task { await Tarifs.refresh() }
     }
 
     private var source: String {
@@ -128,12 +128,5 @@ struct PrixPlein: View {
         if mine > 0 { return estimate + "Calculé avec ton prix. Efface-le pour revenir à la moyenne en France." }
         guard let t = tarifs, let p = price else { return "Prix indisponible sans Internet. Tu peux saisir le tien." }
         return estimate + "\(fuel.name) à \(String(format: "%.2f", p)) €/L, moyenne en France le \(t.date.formatted(date: .abbreviated, time: .omitted)). Saisis le prix de ta station pour être plus précis."
-    }
-
-    private func refresh() async {
-        if let t = tarifs, Date().timeIntervalSince(t.date) < 12 * 3600 { return }
-        guard let (data, reply) = try? await URLSession.shared.data(from: Tarifs.url), (reply as? HTTPURLResponse)?.statusCode == 200,
-              let t = Tarifs(json: data), let encoded = try? JSONEncoder().encode(t) else { return }
-        saved = encoded
     }
 }
