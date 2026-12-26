@@ -9,7 +9,8 @@ struct CareView: View {
         NavigationStack {
             List {
                 Section { NumberRow(label: "Compteur (km)", value: $store.book.odometer) } footer: {
-                    Text("Chaque sortie enregistrée s'ajoute au compteur. Recale-le de temps en temps sur celui de la moto.")
+                    Text(store.book.lastInfos.map { "Mis à jour par la moto à chaque lecture en direct, la dernière le \($0.date.formatted(.dateTime.day().month().hour().minute())). Sans la moto, tes sorties s'y ajoutent." }
+                         ?? "Se remplira tout seul à la première lecture en direct de la moto. Tu peux aussi le saisir.")
                 }
                 EcheancesMoto()
                 Section("Échéances") {

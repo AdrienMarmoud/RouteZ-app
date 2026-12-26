@@ -76,6 +76,14 @@ struct Book: Codable {
     var lastInfos: LastInfos?
 }
 
+extension Book {
+    /// Le compteur part de la dernière lecture de la moto, plus les sorties faites depuis.
+    mutating func catchUp() {
+        guard let last = lastInfos else { return }
+        odometer = max(odometer, Double(last.odometer) + rides.filter { $0.start > last.date }.map(\.km).reduce(0, +))
+    }
+}
+
 /// Derniers compteurs lus sur la moto, pour le tableau de bord quand elle est déconnectée.
 struct LastInfos: Codable {
     var odometer: Int, tripA: Double
@@ -95,7 +103,10 @@ final class Store: ObservableObject {
 
     init() {
         if let data = try? Data(contentsOf: Self.file) {
-            do { book = try JSONDecoder().decode(Book.self, from: data) } catch {
+            do {
+                book = try JSONDecoder().decode(Book.self, from: data)
+                book.catchUp()
+            } catch {
                 // On garde le fichier illisible au lieu de l'écraser.
                 try? FileManager.default.moveItem(at: Self.file, to: Self.folder.appendingPathComponent("carnet-illisible-\(Int(Date().timeIntervalSince1970)).json"))
                 problem = "Le carnet n'a pas pu être lu. L'ancien fichier est conservé."
@@ -139,7 +150,7 @@ final class Store: ObservableObject {
     func restore(from url: URL) {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
-        do { book = try JSONDecoder().decode(Book.self, from: Data(contentsOf: url)) } catch {
+        do { book = try JSONDecoder().decode(Book.self, from: Data(contentsOf: url)); book.catchUp() } catch {
             problem = "Ce fichier n'est pas une sauvegarde RouteZ."
         }
     }
@@ -211,7 +222,7 @@ final class Store: ObservableObject {
         // Une connexion remet `infos` à zéro : ne rien écrire tant que les compteurs ne sont pas relus.
         if let km = infos.odometer, let trip = infos.tripA {
             let old = book.lastInfos
-            if Date().timeIntervalSince(old?.date ?? .distantPast) > 60 || (old?.volts == nil && infos.volts != nil) {
+            if Date().timeIntervalSince(old?.date ?? .distantPast) > 60 || old?.odometer != km || (old?.volts == nil && infos.volts != nil) {
                 // La moto fait foi.
                 book.odometer = Double(km)
                 book.lastInfos = LastInfos(odometer: km, tripA: trip, tripB: infos.tripB, minutes: infos.minutes, volts: infos.volts)
