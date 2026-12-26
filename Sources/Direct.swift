@@ -2,13 +2,16 @@ import SwiftUI
 
 /// Les infos de la moto en direct, dans la page Connexion et réglages.
 struct DirectSection: View {
-    @EnvironmentObject var store: Store
     @EnvironmentObject var bike: Bike
 
     var body: some View {
         Section {
             if bike.live {
                 Regime(rpm: bike.infos.rpm)
+                HStack {
+                    Figure(value: bike.infos.speed.map { "\($0)" } ?? "–", label: "km/h")
+                    Figure(value: bike.infos.gearText, label: "rapport")
+                }
                 HStack {
                     Figure(value: bike.infos.odometer.map { $0.formatted() } ?? "–", label: "km au compteur")
                     Figure(value: bike.infos.volts.map { String(format: "%.1f V", $0) } ?? "–", label: "batterie")
@@ -18,15 +21,12 @@ struct DirectSection: View {
                     Figure(value: bike.infos.tripB.map { String(format: "%.1f", $0) } ?? "–", label: "trip B (km)")
                     Figure(value: bike.infos.minutes.map { duration(Double($0) * 60) } ?? "–", label: "temps")
                 }
-                if let km = bike.infos.odometer, Double(km) != store.book.odometer.rounded(.down) {
-                    Button("Recopier le compteur dans Entretien") { store.book.odometer = Double(km) }
-                }
                 DisclosureGroup("À vérifier avec le tableau de bord") {
-                    LabeledContent("Essence", value: bike.infos.fuelBars.map { "\($0) barres sur 6" } ?? "–")
                     LabeledContent("Autonomie", value: bike.infos.range.map { "\($0) km" } ?? "–")
                     LabeledContent("Vitesse moyenne", value: bike.infos.averageSpeed.map { "\($0) km/h" } ?? "–")
                     LabeledContent("Conso moyenne", value: bike.infos.consumption.map { String(format: "%.1f L/100 km", $0) } ?? "–")
-                    LabeledContent("Température (valeur brute)", value: bike.infos.rawTemperature.map { "\($0)" } ?? "–")
+                    LabeledContent("Conso du moment", value: bike.infos.instantConsumption.map { String(format: "%.1f L/100 km", $0) } ?? "–")
+                    LabeledContent("Température moteur", value: bike.infos.temperature.map { "\($0) °C" } ?? "–")
                 }
                 Button("Arrêter le direct", role: .destructive) { bike.disconnect() }
             } else {
@@ -35,7 +35,7 @@ struct DirectSection: View {
             }
             if let note = bike.liveNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
         } header: { Text("En direct") } footer: {
-            Text(bike.live ? "Pour trouver la vitesse, le rapport, les gaz et l'angle : démarre aussi une sortie dans l'onglet Rouler, range le téléphone, roule, puis partage le journal plus bas."
+            Text(bike.live ? "L'angle vient du téléphone : ta moto ne l'envoie pas dans ces messages."
                  : bike.canRead ? "RouteZ demandera à la moto ses infos, comme Rideology. Aucun réglage n'est modifié. Premier essai à l'arrêt, dehors."
                  : "Connecte d'abord ta moto, juste en dessous.")
         }

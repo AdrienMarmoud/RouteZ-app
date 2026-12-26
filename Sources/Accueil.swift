@@ -17,6 +17,8 @@ struct Accueil: View {
     @Environment(\.scenePhase) private var phase
 
     private var last: LastInfos? { store.book.lastInfos }
+    /// Celle de la moto en direct, sinon celle du GPS.
+    private var speed: Double { bike.speed ?? recorder.speed }
     private var rpm: Int { bike.live ? bike.infos.rpm ?? 0 : 0 }
 
     var body: some View {
@@ -97,10 +99,16 @@ struct Accueil: View {
 
     private var speeds: some View {
         HStack(alignment: .lastTextBaseline, spacing: 8) {
-            Text("\(Int(recorder.speed))").font(.system(size: 64, weight: .heavy).width(.condensed).monospacedDigit())
-                .contentTransition(.numericText(value: recorder.speed)).animation(.snappy, value: Int(recorder.speed))
-            Text("km/h GPS").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            Text("\(Int(speed))").font(.system(size: 64, weight: .heavy).width(.condensed).monospacedDigit())
+                .contentTransition(.numericText(value: speed)).animation(.snappy, value: Int(speed))
+            Text(bike.speed == nil ? "km/h GPS" : "km/h").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             Spacer()
+            if bike.live, bike.infos.gear != nil {
+                Text(bike.infos.gearText).font(.system(size: 42, weight: .heavy).width(.condensed).monospacedDigit()).foregroundStyle(Color.lime)
+                    .contentTransition(.numericText()).animation(.snappy, value: bike.infos.gear)
+                    .accessibilityLabel("Rapport \(bike.infos.gearText)")
+                Spacer()
+            }
             Text(rpm.formatted()).font(.system(size: 42, weight: .bold).width(.condensed).monospacedDigit())
                 .contentTransition(.numericText()).animation(.snappy, value: rpm)
             Text("tr/min").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
@@ -131,7 +139,7 @@ struct Accueil: View {
             ZStack(alignment: .topLeading) {
                 Ellipse().fill(.black.opacity(0.7)).frame(width: g.size.width * 0.94, height: 26).blur(radius: 8)
                     .position(x: g.size.width / 2, y: ground)
-                MotoProfil(speed: recorder.speed).frame(height: MotoProfil.height * k)
+                MotoProfil(speed: speed).frame(height: MotoProfil.height * k)
                     .position(x: g.size.width / 2, y: ground - MotoProfil.center * k)
                     .onTapGesture { garage = true }
                     .accessibilityElement().accessibilityLabel("Ta Z900 en 3D").accessibilityAddTraits(.isButton).accessibilityAction { garage = true }
@@ -139,7 +147,7 @@ struct Accueil: View {
                 Repere(name: "Batterie", value: volts.map(decimal) ?? "–", unit: "V", part: spot(-0.55, 0.955), side: .leading, above: true,
                        color: (volts ?? 13) < 12 ? .red : .lime)
                 Button { tab = 3 } label: {
-                    Repere(name: store.fuelReading == nil && fuelLevel != nil ? "Essence estimée" : "Essence, à vérifier", value: fuel, unit: store.fuelReading == nil ? "" : "barres",
+                    Repere(name: store.fuelReading == nil && fuelLevel != nil ? "Essence estimée" : "Essence", value: fuel, unit: store.fuelReading == nil ? "" : "barres",
                            part: spot(0.08, 0.955), side: .center, above: true, color: (fuelLevel ?? 1) < 0.2 ? .orange : .lime)
                 }.buttonStyle(.plain)
                 Repere(name: "Compteur", value: odometer, unit: "km", part: spot(0.61, 0.97), side: .trailing, above: true)

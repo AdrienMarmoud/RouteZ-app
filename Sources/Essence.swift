@@ -57,7 +57,7 @@ struct JaugeEssence: View {
     var body: some View {
         if let r = store.fuelReading {
             VStack(spacing: 12) {
-                Reservoir(level: Double(r.bars) / 6, value: "\(r.bars) / 6", caption: "barres sur la moto, à vérifier")
+                Reservoir(level: Double(r.bars) / 6, value: "\(r.bars) / 6", caption: "barres sur la moto")
                 HStack(spacing: 5) {
                     ForEach(0..<6, id: \.self) { i in
                         Capsule().fill(i < r.bars ? (r.bars == 1 ? Color.orange : .lime) : .white.opacity(0.12)).frame(height: 10)

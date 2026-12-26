@@ -246,8 +246,11 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     }
 
     /// Captures automatiques : de vraies trames enregistrées, sans moto.
+    /// Vitesse du compteur, seulement en direct.
+    var speed: Double? { live ? infos.speed.map(Double.init) : nil }
+
     func demo() {
-        for hex in ["01110D66000000000000000000000000000000", "0212005131000718000718004100000104" + "1BFF2A", "030C0FFF005131004C000092FFFF",
+        for hex in ["01110D66118000000000000000000000000004", "0212005131000718000718004100000104" + "1BFF2A", "030C0034005131004C000092FFFF",
                     // Échéances inventées.
                     "070C4F031B005DC05E091A460000"] {
             let b = stride(from: 0, to: hex.count, by: 2).compactMap { i in

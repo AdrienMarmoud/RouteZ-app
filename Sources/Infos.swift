@@ -11,6 +11,10 @@ enum Demande: UInt8 {
 /// Valeurs lues sur le tableau de bord 2019-2024 de type 1. Voir « Bluetooth » dans le README pour ce qui est confirmé.
 struct Infos: Equatable {
     var rpm: Int?
+    /// Vitesse du compteur, en km/h.
+    var speed: Int?
+    /// Rapport engagé, 0 au point mort.
+    var gear: Int?
     var volts: Double?
     var odometer: Int?
     var tripA: Double?
@@ -23,7 +27,10 @@ struct Infos: Equatable {
     /// Autonomie en km. Absente tant que la moto n'a pas roulé.
     var range: Int?
     var consumption: Double?
-    var rawTemperature: Int?
+    /// Conso du moment, absente à l'arrêt et plafonnée à 100.
+    var instantConsumption: Double?
+    /// Température du moteur en degrés. Le décalage de 40 est déduit : 80 à 108 degrés pendant la première sortie.
+    var temperature: Int?
     var reminders: Reminders?
 
     /// Lit une trame. Renvoie faux si elle n'est pas reconnue.
@@ -34,6 +41,9 @@ struct Infos: Equatable {
         switch (b[0], b.count) {
         case (0x01, 19):
             rpm = big(2, 2)
+            // 8192 vaut 100 km/h.
+            speed = Int((Double(big(4, 2)) * 100 / 8192).rounded())
+            gear = b[18] <= 6 ? Int(b[18]) : nil
         case (0x02, 20):
             odometer = big(2, 3)
             tripA = Double(big(5, 3)) / 10
@@ -47,7 +57,8 @@ struct Infos: Equatable {
             range = km < 1023 ? km : nil
         case (0x03, 14):
             odometer = big(4, 3)
-            rawTemperature = Int(b[8])
+            instantConsumption = big(2, 2) == 0xFFF ? nil : Double(big(2, 2)) / 10
+            temperature = Int(b[8]) - 40
             volts = Double(b[11]) / 10
         case (0x07, 14):
             reminders = Reminders(serviceKm: big(5, 3), serviceDate: Reminders.day(b[2], b[3], b[4]),
@@ -57,6 +68,10 @@ struct Infos: Equatable {
         }
         return true
     }
+}
+
+extension Infos {
+    var gearText: String { gear.map { $0 == 0 ? "N" : "\($0)" } ?? "–" }
 }
 
 /// Échéances programmées dans le tableau de bord, souvent par le garage. La moto ne dit pas quels entretiens ont été faits.

@@ -72,16 +72,19 @@ struct RideView: View {
 
     // MARK: Tableau de bord
 
+    /// Celle de la moto en direct, sinon celle du GPS.
+    private var speed: Double { bike.speed ?? recorder.speed }
+
     private var dashboard: some View {
         VStack(spacing: 10) {
             VStack(spacing: -8) {
-                Text("\(Int(recorder.speed))").font(.system(size: 88, weight: .heavy).width(.condensed).monospacedDigit())
-                    .contentTransition(.numericText(value: recorder.speed)).animation(.snappy, value: Int(recorder.speed))
+                Text("\(Int(speed))").font(.system(size: 88, weight: .heavy).width(.condensed).monospacedDigit())
+                    .contentTransition(.numericText(value: speed)).animation(.snappy, value: Int(speed))
                 Text("km/h").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
             }
             .padding(.top, 34)
             .accessibilityElement(children: .ignore).accessibilityLabel("Vitesse")
-            .accessibilityValue("\(Int(recorder.speed)) kilomètres par heure")
+            .accessibilityValue("\(Int(speed)) kilomètres par heure")
             cockpit
             if bike.live { live }
             if recorder.recovered { Text("Une sortie interrompue a été retrouvée.").font(.footnote).foregroundStyle(.secondary) }
@@ -94,15 +97,15 @@ struct RideView: View {
                 .shadow(color: .black.opacity(0.7), radius: 18, y: -2)
                 .ignoresSafeArea(edges: .bottom)
         }
-        .overlay(alignment: .top) { Cadran(speed: recorder.speed, ignition: ignition) }
+        .overlay(alignment: .top) { Cadran(speed: speed, ignition: ignition) }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     /// La moto au centre, qui penche, et les chiffres de la sortie de chaque côté.
     private var cockpit: some View {
         ZStack {
-            Route(speed: recorder.speed)
-            MotoPenchee(lean: recorder.lean, speed: recorder.speed)
+            Route(speed: speed)
+            MotoPenchee(lean: recorder.lean, speed: speed)
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 18) {
                     Mesure(value: String(format: "%.1f", recorder.ride?.km ?? 0), label: "km")
@@ -121,6 +124,8 @@ struct RideView: View {
     /// Infos de la moto, seulement quand le direct est actif.
     private var live: some View {
         HStack {
+            Mesure(value: bike.infos.gearText, label: "rapport")
+            Spacer()
             Mesure(value: bike.infos.rpm.map { $0.formatted() } ?? "–", label: "tr/min")
             Spacer()
             Mesure(value: bike.infos.volts.map { String(format: "%.1f V", $0) } ?? "–", label: "batterie", side: .center)
