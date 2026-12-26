@@ -178,6 +178,13 @@ struct Bilan: View {
                     Figure(value: "\(Int(ride.average))", label: "km/h moyen")
                     Figure(value: "\(Int(ride.maxLean))°", label: "angle max estimé")
                 }
+                if let moto = ride.bike {
+                    HStack {
+                        Figure(value: moto.maxRpm.formatted(), label: "tr/min max")
+                        Figure(value: moto.consumption.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "–", label: "L/100 estimés")
+                        Figure(value: moto.gears.dropFirst().max().flatMap { t in t > 0 ? moto.gears.lastIndex(of: t).map { "\($0)" } : nil } ?? "–", label: "rapport préféré")
+                    }
+                }
                 Button(action: close) { Text("Continuer").frame(maxWidth: .infinity) }.buttonStyle(BoutonVif())
             }
             .padding(26).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30)).padding(24)
