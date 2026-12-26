@@ -6,7 +6,11 @@ import CoreBluetooth
 /// Elle n'envoie que les messages de `Demande` : compteurs et direct après un appui sur « Lire en direct »,
 /// réglages après un appui sur un mode dans le scanner. Aucun ne change un réglage.
 final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeripheralDelegate {
-    struct Found: Identifiable { let id: UUID; let name: String; let peripheral: CBPeripheral }
+    struct Found: Identifiable {
+        let id: UUID, name: String, peripheral: CBPeripheral
+        /// Reconnu comme la moto : déjà connecté une fois, nom ou service Kawasaki.
+        let isBike: Bool
+    }
 
     @Published private(set) var found: [Found] = []
     @Published private(set) var state = "Bluetooth non démarré"
@@ -36,6 +40,14 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     private var askedCounters = false
     private var central: CBCentralManager?
     private var wantsScan = false
+    /// Moto attendue : iOS la connecte dès qu'elle est à portée, contact mis, même si elle ne s'annonce plus.
+    private var pending: CBPeripheral?
+    /// Faux après « Déconnecter » : l'appli ne revient pas toute seule.
+    private var stayConnected = true
+    private static var knownID: UUID? {
+        get { UserDefaults.standard.string(forKey: "motoID").flatMap { UUID(uuidString: $0) } }
+        set { UserDefaults.standard.set(newValue?.uuidString, forKey: "motoID") }
+    }
 
     override init() {
         super.init()
@@ -46,9 +58,28 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
         }
     }
 
+    /// À l'ouverture de l'appli : retrouve la moto déjà connue. Se connecter n'envoie aucune demande.
+    func resume() {
+        guard central == nil, Self.knownID != nil else { return }
+        central = CBCentralManager(delegate: self, queue: .main)
+    }
+
+    /// Une moto appairée se relie à l'iPhone et cesse de s'annoncer : la recherche ne la voit plus, il faut la demander à iOS.
+    private func reachKnown() {
+        guard let central, central.state == .poweredOn, connected == nil, stayConnected else { return }
+        let bike = central.retrieveConnectedPeripherals(withServices: Tableau.services).first
+            ?? Self.knownID.flatMap { central.retrievePeripherals(withIdentifiers: [$0]).first }
+        guard let bike else { return }
+        if pending?.identifier != bike.identifier { write("Moto connue, connexion demandée (\(bike.state == .connected ? "déjà reliée à l'iPhone" : "en attente"))") }
+        pending = bike
+        state = "En attente de la moto, contact mis"
+        central.connect(bike)
+    }
+
     func scan() {
         found = []
         wantsScan = true
+        stayConnected = true
         if central == nil { central = CBCentralManager(delegate: self, queue: .main) } else { beginScan() }
     }
 
@@ -56,6 +87,7 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
         guard wantsScan, let central, central.state == .poweredOn else { return }
         wantsScan = false
         scanning = true
+        reachKnown()
         state = "Recherche en cours"
         central.scanForPeripherals(withServices: nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in self?.stopScan() }
@@ -65,12 +97,21 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
         guard scanning else { return }
         central?.stopScan()
         scanning = false
-        if connected == nil { state = found.isEmpty ? "Aucun appareil trouvé" : "Choisis ta moto" }
+        guard connected == nil else { return }
+        if found.contains(where: \.isBike) { state = "Choisis ta moto" }
+        else { state = pending == nil ? "Moto introuvable. Vérifie le contact, puis réessaie" : "Moto pas encore jointe. Elle se connectera dès que le contact est mis" }
     }
 
     func connect(_ f: Found) {
-        stopScan()
+        if let p = pending, p.identifier != f.id { central?.cancelPeripheralConnection(p) }
+        prepare(f.peripheral, name: f.name)
         state = "Connexion à \(f.name)"
+        central?.connect(f.peripheral)
+    }
+
+    private func prepare(_ peripheral: CBPeripheral, name: String) {
+        pending = nil
+        stayConnected = true
         flux = []
         counts = [:]
         tableau = nil
@@ -78,13 +119,14 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
         liveNote = nil
         latest = Infos()
         infos = latest
-        write("=== \(Date().formatted(date: .numeric, time: .shortened)) Appareil \(f.name)")
-        connected = f.peripheral
-        f.peripheral.delegate = self
-        central?.connect(f.peripheral)
+        write("=== \(Date().formatted(date: .numeric, time: .shortened)) Appareil \(name)")
+        connected = peripheral
+        peripheral.delegate = self
+        stopScan()
     }
 
     func disconnect() {
+        stayConnected = false
         if let p = connected { central?.cancelPeripheralConnection(p) }
     }
 
@@ -221,7 +263,7 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
-        case .poweredOn: state = "Bluetooth prêt"; beginScan()
+        case .poweredOn: state = "Bluetooth prêt"; if wantsScan { beginScan() } else { reachKnown() }
         case .poweredOff: state = "Active le Bluetooth"
         case .unauthorized: state = "Autorise le Bluetooth dans Réglages"
         default: state = "Bluetooth indisponible"
@@ -231,18 +273,27 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
         guard let name = peripheral.name ?? advertisementData[CBAdvertisementDataLocalNameKey] as? String,
               !found.contains(where: { $0.id == peripheral.identifier }) else { return }
-        let f = Found(id: peripheral.identifier, name: name, peripheral: peripheral)
-        if name.lowercased().contains("kawasaki") { found.insert(f, at: 0) } else { found.append(f) }
+        let services = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
+        let isBike = peripheral.identifier == Self.knownID || services.contains { Tableau.services.contains($0) }
+            || ["kawasaki", "z900"].contains { name.lowercased().contains($0) }
+        let f = Found(id: peripheral.identifier, name: name, peripheral: peripheral, isBike: isBike)
+        if isBike { found.insert(f, at: 0) } else { found.append(f) }
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        if connected == nil { prepare(peripheral, name: peripheral.name ?? "moto") }
+        guard connected?.identifier == peripheral.identifier else { central.cancelPeripheralConnection(peripheral); return }
         state = "Connecté"
         write("Connecté")
         peripheral.discoverServices(nil)
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-        state = "Connexion échouée"
+        if pending?.identifier == peripheral.identifier { pending = nil }
+        guard connected == nil || connected?.identifier == peripheral.identifier else { return }
+        // L'appairage a été effacé d'un seul côté : seul l'utilisateur peut le refaire.
+        let unpaired = (error as? CBError)?.code == .peerRemovedPairingInformation
+        state = unpaired ? "Appairage perdu : dans Réglages > Bluetooth, oublie la moto, puis réessaie" : "Connexion échouée"
         write("Échec : \(error?.localizedDescription ?? "inconnu")")
         save()
         stopLive()
@@ -250,11 +301,14 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        guard connected == nil || connected?.identifier == peripheral.identifier else { return }
         state = "Déconnecté"
         write("Déconnecté : \(error?.localizedDescription ?? "normal")")
         save()
         stopLive()
         connected = nil
+        // Coupure de contact ou perte de portée : on attend son retour, sans relancer la lecture.
+        reachKnown()
     }
 
     // MARK: Périphérique
@@ -264,6 +318,7 @@ final class Bike: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeriph
         let services = peripheral.services ?? []
         tableau = Tableau(services: services.map(\.uuid))
         if let tableau { write("Tableau : \(tableau.rawValue)") }
+        if let tableau, tableau != .inconnu { Self.knownID = peripheral.identifier }
         for s in services {
             write("Service \(s.uuid)")
             peripheral.discoverCharacteristics(nil, for: s)

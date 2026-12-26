@@ -19,7 +19,8 @@ struct FuelView: View {
                             Figure(value: String(format: "%.1f", c), label: "L/100 moto")
                         }
                         if let c = store.consumption { Figure(value: String(format: "%.1f", c), label: "L/100 pleins") }
-                        if let r = store.range { Figure(value: "\(Int(r))", label: "km restants") }
+                        if let r = store.fuelReading?.range { Figure(value: "\(r)", label: "km restants, moto, à vérifier") }
+                        else if let r = store.range { Figure(value: "\(Int(r))", label: "km restants") }
                         Figure(value: "\(Int(store.book.fills.map(\.price).reduce(0, +))) €", label: "dépensés")
                     }
                 } header: { Text("Conso et dépenses") } footer: {
@@ -85,7 +86,7 @@ struct LireMoto: View {
             Section {
                 if bike.connected == nil {
                     Button(bike.scanning ? "Recherche…" : "Chercher ma moto", systemImage: "dot.radiowaves.left.and.right") { bike.scan() }.disabled(bike.scanning)
-                    ForEach(bike.found) { f in Button(f.name) { bike.connect(f) }.cascade(0) }
+                    AppareilsTrouves()
                 } else {
                     Button("Lire en direct", systemImage: "gauge.with.dots.needle.67percent") { bike.startLive() }.disabled(!bike.canRead)
                 }

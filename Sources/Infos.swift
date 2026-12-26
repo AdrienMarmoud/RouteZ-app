@@ -20,6 +20,8 @@ struct Infos: Equatable {
     var averageSpeed: Int?
     /// Barres d'essence, de 0 à 6.
     var fuelBars: Int?
+    /// Autonomie en km. Absente tant que la moto n'a pas roulé.
+    var range: Int?
     var consumption: Double?
     var rawTemperature: Int?
     var reminders: Reminders?
@@ -39,9 +41,10 @@ struct Infos: Equatable {
             consumption = Double(big(11, 2)) / 10
             minutes = big(15, 2)
             averageSpeed = Int(b[19])
-            // Les 10 bits suivants valent 1023, « absent » : la jauge serait dans les 6 bits du haut.
-            let bars = Int(b[17] >> 2)
+            // Jauge dans 3 bits, autonomie dans les 10 bits suivants, 1023 quand elle est absente.
+            let bars = Int(b[17] >> 2 & 7), km = big(17, 2) & 1023
             fuelBars = bars <= 6 ? bars : nil
+            range = km < 1023 ? km : nil
         case (0x03, 14):
             odometer = big(4, 3)
             rawTemperature = Int(b[8])

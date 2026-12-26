@@ -39,7 +39,7 @@ Les réponses arrivent sur `399AAFB7…` (S) et `160C5A35…` (L) : identifiant,
 |---|---|---|
 | `02` | L `01 11`, 5 fois par seconde | 2-3 régime. Le reste était à zéro à l'arrêt : sans doute vitesse, rapport, gaz, angle |
 | `02` | S `03 0C`, chaque seconde | 4-6 compteur, 8 température (échelle à trouver), 11 batterie en dixièmes de volt |
-| `01` | S `02 12` et `07 0C` | `02 12` : 2-4 compteur, 5-7 trip A et 8-10 trip B en dixièmes de km, 11-12 conso (à vérifier), 15-16 temps en minutes, 17 essence dans les 6 bits du haut (à vérifier : 6 barres lues une seule fois), 19 vitesse moyenne (à vérifier) |
+| `01` | S `02 12` et `07 0C` | `02 12` : 2-4 compteur, 5-7 trip A et 8-10 trip B en dixièmes de km, 11-12 conso (à vérifier), 15-16 temps en minutes, 17-18 : barres d'essence dans les bits 4 à 2 de 17, autonomie en km dans les 10 bits du bas, 1023 si absente (à vérifier), 19 vitesse moyenne (à vérifier) |
 | `01` | S `07 0C` | échéances du tableau de bord : 2 jour (5 bits du bas), 3 mois, 4 année, 5-7 km de la révision ; 8 à 10 date de la vidange, 11 km restants divisés par 50. 12-13 inconnus. Confirmé avec un écran de Rideology |
 | `08` | S `04 05` | 6 batterie |
 | `09` | S `06 09` | date et heure |
@@ -49,7 +49,7 @@ Les réponses arrivent sur `399AAFB7…` (S) et `160C5A35…` (L) : identifiant,
 Confirmés par rapport à Rideology : compteur, trips, temps. Le régime suit les coups de gaz, et la tension passe de 12,3 à 14,6 V moteur tournant.
 
 `Bike.swift` n'envoie que `02` et `01` après un appui sur « Lire en direct », et `06` (lecture des réglages) après un appui sur un mode dans le scanner
-(type `Demande`). L'autonomie (186 km affichés) n'a été retrouvée dans aucune trame. N'ajoute aucun autre message sans l'accord d'Adrien :
+(type `Demande`). Une moto appairée se relie à l'iPhone et ne s'annonce plus : `reachKnown` la demande à iOS par son identifiant. Après une coupure, l'appli se reconnecte mais ne relance pas la lecture. N'ajoute aucun autre message sans l'accord d'Adrien :
 `05` règle l'heure, `13` envoie le nom du téléphone, et le rôle de `14` est inconnu.
 
 `Capture.swift` (écran « Scanner la moto ») montre toutes les trames et guide une capture à l'arrêt. Pendant une sortie en direct, la vitesse et l'angle

@@ -9,6 +9,8 @@ enum Tableau: String {
     case ble5 = "récent (BLE5)"
     case inconnu = "non reconnu"
 
+    static let services = ["92FAEC07-C075-4B7C-A6C2-BBD1D1A150F5", "8C541DD9-7FAA-4045-A1B9-749E25DD7114", "5D0994F1-26C6-4AF0-9B30-A691D0F19EE1"].map { CBUUID(string: $0) }
+
     init(services: [CBUUID]) {
         if services.contains(CBUUID(string: "92FAEC07-C075-4B7C-A6C2-BBD1D1A150F5")) { self = .ble5 }
         else if services.contains(CBUUID(string: "8C541DD9-7FAA-4045-A1B9-749E25DD7114")) { self = .ancien2 }
@@ -66,7 +68,7 @@ struct ScannerView: View {
                 if bike.scanning { Radar() }
                 if bike.connected == nil {
                     Button(bike.scanning ? "Recherche…" : "Chercher ma moto") { bike.scan() }.disabled(bike.scanning)
-                    ForEach(bike.found) { f in Button(f.name) { bike.connect(f) } }
+                    AppareilsTrouves()
                 } else {
                     LabeledContent("Tableau de bord", value: bike.tableau?.rawValue ?? "Recherche…")
                     Button("Déconnecter", role: .destructive) { bike.disconnect() }

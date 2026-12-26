@@ -312,11 +312,13 @@ private struct BoutonMoto: View {
             } else {
                 Button { bike.scan() } label: { Text(bike.scanning ? "Recherche…" : "Connecter ma moto").frame(maxWidth: .infinity) }
                     .buttonStyle(BoutonVif()).disabled(bike.scanning)
-                ForEach(bike.found) { f in
+                ForEach(bike.found.filter(\.isBike)) { f in
                     Button { bike.connect(f) } label: { Label(f.name, systemImage: "motorcycle.fill").frame(maxWidth: .infinity) }
                         .buttonStyle(BoutonSombre())
                 }
-                if bike.state != "Bluetooth non démarré" { hint(bike.state) }
+                if !bike.scanning, !bike.found.isEmpty, !bike.found.contains(where: \.isBike) {
+                    hint("\(bike.state). Les autres appareils trouvés sont dans Connexion et réglages.")
+                } else if bike.state != "Bluetooth non démarré" { hint(bike.state) }
             }
         }
     }

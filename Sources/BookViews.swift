@@ -148,7 +148,7 @@ struct BikeView: View {
                     Button("Déconnecter", role: .destructive) { bike.disconnect() }
                 } else {
                     Button(bike.scanning ? "Recherche…" : "Chercher ma moto") { bike.scan() }.disabled(bike.scanning)
-                    ForEach(bike.found) { f in Button(f.name) { bike.connect(f) }.cascade(0) }
+                    AppareilsTrouves()
                 }
             } header: { Text("Connexion") } footer: {
                 Text("L'appli ne change aucun réglage de la moto. À connecter à l'arrêt, contact mis, Rideology fermée.")

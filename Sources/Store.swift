@@ -123,7 +123,8 @@ final class Store: ObservableObject {
         }
         var b = book
         b.rides.insert(ride, at: 0)
-        if b.odometer > 0 { b.odometer += ride.km }
+        // Si la moto a été lue pendant la sortie, son compteur compte déjà ces kilomètres.
+        if b.odometer > 0, (b.lastInfos?.date ?? .distantPast) < ride.start { b.odometer += ride.km }
         if let p = points.last { b.parkedLat = p.lat; b.parkedLon = p.lon; b.parkedAt = p.time }
         book = b
         remind()
@@ -211,6 +212,8 @@ final class Store: ObservableObject {
         if let km = infos.odometer, let trip = infos.tripA {
             let old = book.lastInfos
             if Date().timeIntervalSince(old?.date ?? .distantPast) > 60 || (old?.volts == nil && infos.volts != nil) {
+                // La moto fait foi.
+                book.odometer = Double(km)
                 book.lastInfos = LastInfos(odometer: km, tripA: trip, tripB: infos.tripB, minutes: infos.minutes, volts: infos.volts)
             }
         }
@@ -218,8 +221,8 @@ final class Store: ObservableObject {
             book.reminderReading = ReminderReading(reminders: r, odometer: infos.odometer)
         }
         guard let bars = infos.fuelBars else { return }
-        if let r = book.fuelReading, r.bars == bars, r.consumption == infos.consumption, Date().timeIntervalSince(r.date) < 60 { return }
-        book.fuelReading = FuelReading(bars: bars, consumption: infos.consumption)
+        if let r = book.fuelReading, r.bars == bars, r.consumption == infos.consumption, r.range == infos.range || infos.range == nil, Date().timeIntervalSince(r.date) < 60 { return }
+        book.fuelReading = FuelReading(bars: bars, consumption: infos.consumption, range: infos.range)
     }
 
     /// Ce qu'il manque pour remplir le réservoir.

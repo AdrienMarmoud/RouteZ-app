@@ -4,6 +4,7 @@ import Foundation
 struct FuelReading: Codable, Equatable {
     var bars: Int
     var consumption: Double?
+    var range: Int?
     var date = Date()
 }
 
