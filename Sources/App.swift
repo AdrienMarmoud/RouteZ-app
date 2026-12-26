@@ -33,6 +33,7 @@ struct RouteZApp: App {
             } message: { Text(store.problem ?? "") }
             .onReceive(bike.$infos) { store.note($0) }
             .onAppear {
+                recorder.follow(bike)
                 recorder.onPoint = { [weak moto = bike] in moto?.note(speed: $0, lean: $1) }
                 if UserDefaults.standard.bool(forKey: "direct") { bike.demo() } else { bike.resume() }
                 if UserDefaults.standard.bool(forKey: "enRoute") { recorder.demo() }

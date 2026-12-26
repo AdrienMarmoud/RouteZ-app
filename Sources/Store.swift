@@ -17,8 +17,23 @@ struct Ride: Codable, Identifiable {
     var moving = 0.0
     var maxSpeed = 0.0
     var maxLean = 0.0
+    /// Absent si la moto n'était pas lue pendant la sortie.
+    var bike: RideBike?
     var km: Double { meters / 1000 }
     var average: Double { moving > 0 ? meters / moving * 3.6 : 0 }
+}
+
+/// Ce que la moto a donné pendant une sortie.
+struct RideBike: Codable {
+    var maxRpm = 0
+    /// Secondes roulées dans chaque rapport, le point mort en premier.
+    var gears = [Double](repeating: 0, count: 7)
+    /// Essence d'après la conso du moment, et les kilomètres sur lesquels elle a été lue.
+    var liters = 0.0
+    var litersKm = 0.0
+    var maxTemperature: Int?
+    /// L/100 km, seulement après une distance suffisante pour avoir un sens.
+    var consumption: Double? { litersKm >= 1 ? liters / litersKm * 100 : nil }
 }
 
 struct Fill: Codable, Identifiable {
