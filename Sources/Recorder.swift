@@ -160,7 +160,7 @@ final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
                     r.meters += l.distance(from: p)
                     if dt < 10 {
                         r.moving += dt
-                        if let moto, moto.live { add(moto.infos, to: &r, seconds: dt, km: l.distance(from: p) / 1000) }
+                        if dt < 2.5, let moto, moto.live { add(moto.infos, to: &r, seconds: dt, km: l.distance(from: p) / 1000) }
                     }
                 }
                 // Angle estimé : tan(angle) = vitesse x taux de virage / g.
