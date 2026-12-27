@@ -1,7 +1,8 @@
 import SwiftUI
 import SceneKit
 
-/// Charge le modèle fabriqué par Outils/moto.py.
+/// Charge un modèle : « scan », la vraie moto numérisée, ou « moto », la moto dessinée pièce par pièce (Outils/moto.py).
+/// Les fichiers du scan sont privés : absents de ce dépôt, ils sont ajoutés à l’IPA après la compilation. Sans eux, la moto dessinée sert partout.
 enum MotoModele {
     private struct Doc: Decodable {
         struct Group: Decodable { let name: String, pivot: [Float], explode: [Float], fold: [Float]? }
@@ -11,11 +12,12 @@ enum MotoModele {
     }
     struct Moto { let root: SCNNode; let explode: [String: SCNVector3]; let pivot: [String: SCNVector3]; let fold: [String: simd_quatf] }
 
-    private static let shared = Task.detached(priority: .userInitiated) { build() }
+    private static let scan = Task.detached(priority: .userInitiated) { build("scan") ?? build("moto") }
+    private static let dessin = Task.detached(priority: .userInitiated) { build("moto") }
 
     /// Copie indépendante : la géométrie est partagée, pas les matériaux lumineux.
-    static func load() async -> Moto? {
-        guard let m = await shared.value else { return nil }
+    static func load(pieces: Bool = false) async -> Moto? {
+        guard let m = await (pieces ? dessin : scan).value else { return nil }
         let root = m.root.clone()
         root.enumerateHierarchy { node, _ in
             guard let g = node.geometry, let mat = g.firstMaterial, let copy = g.copy() as? SCNGeometry, let own = mat.copy() as? SCNMaterial else { return }
@@ -25,8 +27,8 @@ enum MotoModele {
         return Moto(root: root, explode: m.explode, pivot: m.pivot, fold: m.fold)
     }
 
-    private static func build() -> Moto? {
-        guard let j = Bundle.main.url(forResource: "moto", withExtension: "json"), let b = Bundle.main.url(forResource: "moto", withExtension: "bin"),
+    private static func build(_ fichier: String) -> Moto? {
+        guard let j = Bundle.main.url(forResource: fichier, withExtension: "json"), let b = Bundle.main.url(forResource: fichier, withExtension: "bin"),
               let doc = try? JSONDecoder().decode(Doc.self, from: Data(contentsOf: j)), let packed = try? Data(contentsOf: b),
               let bin = try? (packed as NSData).decompressed(using: .zlib) as Data else { return nil }
         func srgb(_ v: Double) -> CGFloat { CGFloat(v <= 0.0031308 ? v * 12.92 : 1.055 * pow(v, 1 / 2.4) - 0.055) }
@@ -36,7 +38,7 @@ enum MotoModele {
             s.name = name
             s.lightingModel = .physicallyBased
             let color = UIColor(red: srgb(m.color[0]), green: srgb(m.color[1]), blue: srgb(m.color[2]), alpha: 1)
-            if let t = m.texture, let image = UIImage(named: t + ".png") {
+            if let t = m.texture, let image = UIImage(named: t.contains(".") ? t : t + ".png") {
                 s.diffuse.contents = image
                 s.diffuse.wrapS = .repeat; s.diffuse.wrapT = .repeat
                 s.diffuse.mipFilter = .linear; s.diffuse.maxAnisotropy = 8
@@ -95,6 +97,7 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
     private var now: (kmh: Float, lean: Float, yaw: Float, pitch: Float, distance: Float) = (0, 0, -2.2, 0.55, 8)
     private let bike = SCNNode(), road = SCNNode(), beam = SCNNode()
     private var moto: MotoModele.Moto?
+    private var pieces: MotoModele.Moto?  // moto dessinée, montrée seulement en vue éclatée
     private var wheels: [(SCNNode, Float)] = []
     private var stand: (node: SCNNode, folded: simd_quatf)?
     private var fold: Float = 0  // 0 : béquille sortie, 1 : repliée
@@ -187,14 +190,24 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
         if let q = m.fold["bequille"], let n = m.root.childNode(withName: "bequille", recursively: false) { stand = (n, q) }
         bike.addChildNode(m.root)
         applyLights(0)
+        if !small { Task { await loadPieces() } }
         if small || calm { now = (kmh, lean, yaw, pitch, distance); fold = kmh > 3 ? 1 : 0 }
         ready = true
+    }
+
+    /// Le scan est d’un seul tenant : pour l’éclaté, la moto dessinée prend sa place.
+    @MainActor func loadPieces() async {
+        guard pieces == nil, let p = await MotoModele.load(pieces: true), pieces == nil else { return }
+        p.root.opacity = 0; p.root.isHidden = true
+        pieces = p
+        bike.addChildNode(p.root)
+        applyLights(0)
     }
 
     // MARK: Actions
 
     func toggleExploded() {
-        guard let moto else { return }
+        guard let scan = moto, let moto = pieces else { return }
         exploded.toggle()
         if exploded { rolling = false; kmh = 0; distance = max(distance, 5.4) } else { distance = 4.3 }
         SCNTransaction.begin()
@@ -206,6 +219,12 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
             n.position = SCNVector3(p.x + e.x * k, p.y + (e.y + 0.10) * k, p.z + e.z * k)
         }
         SCNTransaction.commit()
+        let show = exploded ? moto.root : scan.root, hide = exploded ? scan.root : moto.root, time = calm ? 0 : 0.35
+        // Au retour, les pièces se rassemblent avant de laisser la place au scan.
+        let wait = calm || exploded ? 0 : 0.75
+        show.removeAllActions(); hide.removeAllActions()
+        show.runAction(.sequence([.wait(duration: wait), .unhide(), .fadeIn(duration: time)]))
+        hide.runAction(.sequence([.wait(duration: wait), .fadeOut(duration: time), .hide()]))
     }
 
     func toggleRolling() {
@@ -219,11 +238,11 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
     private func applyLights(_ duration: Double) {
         SCNTransaction.begin()
         SCNTransaction.animationDuration = duration
-        moto?.root.enumerateHierarchy { n, _ in
+        for root in [moto?.root, pieces?.root] { root?.enumerateHierarchy { n, _ in
             guard let m = n.geometry?.firstMaterial else { return }
             if m.name == "phare" { m.emission.intensity = self.lights ? 3 : 0.12 }
             if m.name == "feu" { m.emission.intensity = self.lights ? 2.2 : 0.35 }
-        }
+        } }
         beam.light?.intensity = lights ? 2600 : 0
         SCNTransaction.commit()
     }
@@ -245,17 +264,18 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
 
     /// Groupe touché, mis en valeur par un flash.
     func pick(_ point: CGPoint) -> String? {
-        guard let view, let root = moto?.root else { return nil }
+        guard let view, let root = exploded ? pieces?.root : moto?.root else { return nil }
         guard let hit = view.hitTest(point, options: [.searchMode: SCNHitTestSearchMode.closest.rawValue, .rootNode: root]).first,
               let group = hit.node.parent, let name = group.name else { return nil }
         touched = Date()
         for n in group.childNodes {
             guard let m = n.geometry?.firstMaterial, !["phare", "feu", "ecran", "liseret", "led"].contains(m.name ?? "") else { continue }
-            m.emission.contents = UIColor(red: 0.70, green: 0.88, blue: 0.12, alpha: 1)
-            m.emission.intensity = 0.5
+            // Le scan garde sa propre lueur (sa photo) : le flash passe par la couleur qui multiplie l’image.
+            m.multiply.contents = UIColor(red: 0.70, green: 0.88, blue: 0.12, alpha: 1)
+            m.multiply.intensity = 1
             SCNTransaction.begin()
             SCNTransaction.animationDuration = 0.9
-            m.emission.intensity = 0
+            m.multiply.intensity = 0
             SCNTransaction.commit()
         }
         return name

@@ -67,7 +67,7 @@ struct Garage: View {
             // Uniquement pour les captures automatiques.
             switch UserDefaults.standard.string(forKey: "scene") {
             case "gauche": moto.idleSpin = false; moto.look(yaw: 2.6, pitch: 0.10)
-            case "eclate": moto.idleSpin = false; moto.toggleExploded(); piece = .of("moteur")
+            case "eclate": moto.idleSpin = false; await moto.loadPieces(); moto.toggleExploded(); piece = .of("moteur")
             case "roule": moto.idleSpin = false; moto.look(yaw: 2.6, pitch: 0.10); moto.toggleLights(); moto.toggleRolling()
             default: break
             }
