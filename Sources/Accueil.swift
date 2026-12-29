@@ -1,5 +1,4 @@
 import SwiftUI
-import SceneKit
 
 /// Première page : le tableau de bord, avec la moto au centre et chaque info reliée à sa pièce.
 /// En direct, il montre la moto ; sinon, les dernières valeurs lues, avec leur date.
@@ -8,7 +7,6 @@ struct Accueil: View {
     @EnvironmentObject var bike: Bike
     @EnvironmentObject var recorder: Recorder
     @Binding var tab: Int
-    @State private var garage = false
     @State private var settings = false
     @State private var visible = false
     /// Contact mis : la barre de régime fait un aller-retour.
@@ -45,11 +43,9 @@ struct Accueil: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $settings) { BikeView() }
         }
-        .fullScreenCover(isPresented: $garage) { Garage() }
         .onAppear {
             visible = true
             recorder.watch(phase == .active)
-            if UserDefaults.standard.bool(forKey: "garage") { garage = true }
         }
         .onDisappear { visible = false; recorder.watch(false) }
         .onChange(of: phase) { recorder.watch(visible && phase == .active) }
@@ -79,7 +75,6 @@ struct Accueil: View {
                 Text(status).font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer()
-            round("Garage 3D", "cube.transparent") { garage = true }
             round("Connexion et réglages", "gearshape.fill") { settings = true }
         }
     }
@@ -131,18 +126,20 @@ struct Accueil: View {
     }
     private func decimal(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(1))) }
 
+    /// Cadre de l'image, en mètres : largeur, hauteur, et hauteur du centre au-dessus du sol.
+    private static let photo = (width: 2.25, height: 1.45, center: 0.64)
+
     private var stage: some View {
         GeometryReader { g in
             // Plan vu de côté : mètres vers points, le sol à une hauteur fixe.
-            let k = g.size.width / MotoProfil.width, ground = g.size.height - 78
+            let k = g.size.width / Self.photo.width, ground = g.size.height - 78
             let spot = { (x: Double, y: Double) in CGPoint(x: g.size.width / 2 + x * k, y: ground - y * k) }
             ZStack(alignment: .topLeading) {
                 Ellipse().fill(.black.opacity(0.7)).frame(width: g.size.width * 0.94, height: 26).blur(radius: 8)
                     .position(x: g.size.width / 2, y: ground)
-                MotoProfil(speed: speed).frame(height: MotoProfil.height * k)
-                    .position(x: g.size.width / 2, y: ground - MotoProfil.center * k)
-                    .onTapGesture { garage = true }
-                    .accessibilityElement().accessibilityLabel("Ta Z900 en 3D").accessibilityAddTraits(.isButton).accessibilityAction { garage = true }
+                MotoImage(vue: "profil").frame(width: g.size.width, height: Self.photo.height * k)
+                    .position(x: g.size.width / 2, y: ground - Self.photo.center * k)
+                    .accessibilityHidden(true)
 
                 Repere(name: "Batterie", value: volts.map(decimal) ?? "–", unit: "V", part: spot(-0.55, 0.955), side: .leading, above: true,
                        color: (volts ?? 13) < 12 ? .red : .lime)
@@ -273,34 +270,6 @@ private struct BarreRegime: View {
                 RoundedRectangle(cornerRadius: 1).fill((i >= 50 ? Color.red : lit ? .lime : .white).opacity(lit ? 1 : i >= 50 ? 0.3 : 0.12))
             }
         }
-    }
-}
-
-/// La moto en 3D, de profil et immobile. Les roues tournent avec la vitesse.
-private struct MotoProfil: View {
-    /// Cadre de la vue, en mètres : largeur, hauteur, et hauteur du centre au-dessus du sol.
-    static let width = 2.25, height = 1.45, center = 0.64
-    let speed: Double
-    @StateObject private var moto = MotoScene(small: true)
-    @State private var visible = false
-    @Environment(\.accessibilityReduceMotion) private var calme
-    @Environment(\.scenePhase) private var phase
-
-    var body: some View {
-        MotoVue(moto: moto, active: visible && phase == .active, interactive: false)
-            .opacity(moto.ready ? 1 : 0).animation(.easeOut(duration: 0.5), value: moto.ready)
-            .contentShape(Rectangle())
-            .onAppear {
-                visible = true
-                moto.calm = calme; moto.idleSpin = false
-                moto.yaw = 0; moto.pitch = 0.10; moto.target = SCNVector3(0, Float(Self.center), 0)
-                // Champ horizontal de 36 degrés.
-                moto.distance = Float(Self.width) / (2 * tan(.pi / 10))
-                moto.kmh = Float(speed)
-            }
-            .onDisappear { visible = false }
-            .task { await moto.load() }
-            .onChange(of: speed) { moto.kmh = Float(speed) }
     }
 }
 

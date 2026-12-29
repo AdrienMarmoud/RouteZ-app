@@ -11,10 +11,10 @@ Appli iPhone (iOS 17 ou plus) pour Kawasaki Z900 2020-2024. Projet personnel, sa
 
 Avec un compte Apple gratuit, la signature expire au bout de 7 jours : réinstalle par-dessus, sans supprimer l'appli, pour garder les données.
 
-## Modèle 3D et logo
+## Images et logo
 
-`Outils/moto.py` et `Outils/z900.py` fabriquent la moto (`Resources/moto.json` et `moto.bin`), sans dépendance.
-`bash Outils/rendu.sh textures` dessine les textures avec Edge, et `bash Outils/rendu.sh vue.png 1200x800 "az=-25&el=10&d=3"` fait un aperçu.
+`Resources/moto-profil.png` et `moto-dos.png` montrent une moto dessinée. Les images de la vraie moto (`ma-moto-profil.png`, `ma-moto-dos.png`) sont privées : elles s'ajoutent à l'IPA après la compilation.
+`bash Outils/rendu.sh sortie.png` dessine l'icône avec Edge.
 
 Lancer le workflow à la main (ou mettre `[apercu]` dans le message d'envoi) ajoute des captures du simulateur sur la branche `apercu`.
 

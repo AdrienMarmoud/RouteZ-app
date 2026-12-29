@@ -105,7 +105,7 @@ struct RideView: View {
     private var cockpit: some View {
         ZStack {
             Route(speed: speed)
-            MotoPenchee(lean: recorder.lean, speed: speed)
+            MotoPenchee(lean: recorder.lean)
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 18) {
                     Mesure(value: String(format: "%.1f", recorder.ride?.km ?? 0), label: "km")

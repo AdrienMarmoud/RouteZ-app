@@ -15,8 +15,8 @@ targets:
         # Textes en français : sans cela, iOS écrit les dates et les messages système en anglais.
         CFBundleDevelopmentRegion: fr
         CFBundleLocalizations: [fr]
-        CFBundleShortVersionString: "2.2"  # à augmenter à chaque mise à jour, affiché dans l'onglet Moto
-        CFBundleVersion: "12"
+        CFBundleShortVersionString: "2.3"  # à augmenter à chaque mise à jour, affiché dans l'onglet Moto
+        CFBundleVersion: "13"
         UILaunchScreen:
           UIColorName: Fond
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
