@@ -151,11 +151,11 @@ struct Accueil: View {
                     Repere(name: store.fuelReading == nil && fuelLevel != nil ? "Essence estimée" : "Essence", value: fuel, unit: store.fuelReading == nil ? "" : "barres",
                            part: spot(0.08, 0.955), side: .center, above: true, color: (fuelLevel ?? 1) < 0.2 ? .orange : .lime)
                 }.buttonStyle(.plain)
-                Repere(name: "Compteur", value: odometer, unit: "km", part: spot(0.61, 0.97), side: .trailing, above: true)
+                Repere(name: "Compteur", value: odometer, unit: "km", part: spot(0.58, 0.985), side: .trailing, above: true)
 
                 Repere(name: "Arrière conseillé", value: 2.9.formatted(), unit: "bar", part: spot(-0.737, 0.09), side: .leading, above: false)
                 Button { tab = 2 } label: {
-                    Repere(name: "Entretien", value: careText, unit: "", part: spot(0.13, 0.18), side: .center, above: false, color: overdue.isEmpty ? .lime : .orange)
+                    Repere(name: "Entretien", value: careText, unit: "", part: spot(0.13, 0.30), side: .center, above: false, color: overdue.isEmpty ? .lime : .orange)
                 }.buttonStyle(.plain)
                 Repere(name: "Avant conseillé", value: 2.5.formatted(), unit: "bar", part: spot(0.73, 0.09), side: .trailing, above: false)
             }
