@@ -282,19 +282,7 @@ final class Store: ObservableObject {
     }
 
     /// Consommation de plein à plein, en L/100 km.
-    var consumption: Double? {
-        var previous: Double?, liters = 0.0, total = 0.0, distance = 0.0
-        for fill in book.fills.sorted(by: { $0.km < $1.km }) {
-            // Un plein estimé fausserait le calcul : on repart du suivant.
-            if fill.estimated == true { previous = nil; liters = 0; continue }
-            if previous != nil { liters += fill.liters }
-            guard fill.full else { continue }
-            if let p = previous, fill.km > p { total += liters; distance += fill.km - p }
-            previous = fill.km
-            liters = 0
-        }
-        return distance > 0 ? total / distance * 100 : nil
-    }
+    var consumption: Double? { book.perHundred { $0.liters } }
 
     var range: Double? {
         guard let c = consumption, let last = book.fills.max(by: { $0.km < $1.km }), last.full else { return nil }

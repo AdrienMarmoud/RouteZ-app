@@ -16,6 +16,7 @@ struct HistoryView: View {
                         Figure(value: duration(store.book.rides.map(\.moving).reduce(0, +)), label: "en roulant")
                     }
                 }
+                NavigationLink { StatsView() } label: { Label("Statistiques par mois", systemImage: "chart.bar.fill") }
                 ForEach(Array(store.book.rides.enumerated()), id: \.element.id) { i, ride in
                     NavigationLink { RideDetail(id: ride.id) } label: {
                         VStack(alignment: .leading) {

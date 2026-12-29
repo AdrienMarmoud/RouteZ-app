@@ -32,6 +32,7 @@ go() { n=$1; w=$2; shift 2; xcrun simctl launch --terminate-running-process "$DE
   go accueil 25 -sansIntro YES
   go accueil-direct 25 -sansIntro YES -direct YES -enRoute YES
   go accueil-ensuite 20 -sansIntro YES
+  go stats 25 -sansIntro YES -stats YES
   exit 0
 }
 go direct-essence 40 -sansIntro YES -onglet 3 -direct YES

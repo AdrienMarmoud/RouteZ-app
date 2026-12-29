@@ -8,6 +8,7 @@ struct Accueil: View {
     @EnvironmentObject var recorder: Recorder
     @Binding var tab: Int
     @State private var settings = false
+    @State private var stats = false
     @State private var visible = false
     /// Contact mis : la barre de régime fait un aller-retour.
     @State private var testing = false
@@ -42,6 +43,7 @@ struct Accueil: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $settings) { BikeView() }
+            .navigationDestination(isPresented: $stats) { StatsView() }
         }
         .onAppear {
             visible = true
@@ -52,9 +54,10 @@ struct Accueil: View {
         .task(id: bike.live) { await contact() }
         .task {
             // Uniquement pour les captures automatiques.
-            guard UserDefaults.standard.bool(forKey: "reglages") else { return }
+            let d = UserDefaults.standard
+            guard d.bool(forKey: "reglages") || d.bool(forKey: "stats") else { return }
             try? await Task.sleep(for: .seconds(2))
-            settings = true
+            if d.bool(forKey: "stats") { stats = true } else { settings = true }
         }
         .sensoryFeedback(.start, trigger: bike.live) { _, on in on }
     }
@@ -75,6 +78,7 @@ struct Accueil: View {
                 Text(status).font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer()
+            round("Statistiques", "chart.bar.fill") { stats = true }
             round("Connexion et réglages", "gearshape.fill") { settings = true }
         }
     }
