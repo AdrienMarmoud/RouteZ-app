@@ -6,7 +6,7 @@ import SceneKit
 enum MotoModele {
     private struct Doc: Decodable {
         struct Group: Decodable { let name: String, pivot: [Float], explode: [Float], fold: [Float]? }
-        struct Material: Decodable { let color: [Double], metal: Double, rough: Double, glow: Double?, texture: String? }
+        struct Material: Decodable { let color: [Double], metal: Double, rough: Double, glow: Double?, texture: String?, flat: Bool? }
         struct Part: Decodable { let group: String, material: String, vertexOffset: Int, vertexCount: Int, indexOffset: Int, indexCount: Int }
         let groups: [Group], materials: [String: Material], parts: [Part]
     }
@@ -36,7 +36,8 @@ enum MotoModele {
         for (name, m) in doc.materials {
             let s = SCNMaterial()
             s.name = name
-            s.lightingModel = .physicallyBased
+            // Le scan est une photo : sa lumière est déjà dans l’image, en rajouter délave les couleurs.
+            s.lightingModel = m.flat == true ? .constant : .physicallyBased
             let color = UIColor(red: srgb(m.color[0]), green: srgb(m.color[1]), blue: srgb(m.color[2]), alpha: 1)
             if let t = m.texture, let image = UIImage(named: t.contains(".") ? t : t + ".png") {
                 s.diffuse.contents = image
@@ -46,6 +47,7 @@ enum MotoModele {
             s.metalness.contents = m.metal
             s.roughness.contents = m.rough
             if let glow = m.glow { s.emission.contents = s.diffuse.contents; s.emission.intensity = glow }
+            if m.flat == true, name == "feu" { s.emission.contents = UIColor(red: 0.9, green: 0.02, blue: 0.02, alpha: 1) }
             mats[name] = s
         }
         let root = SCNNode()
@@ -240,8 +242,9 @@ final class MotoScene: NSObject, ObservableObject, SCNSceneRendererDelegate {
         SCNTransaction.animationDuration = duration
         for root in [moto?.root, pieces?.root] { root?.enumerateHierarchy { n, _ in
             guard let m = n.geometry?.firstMaterial else { return }
-            if m.name == "phare" { m.emission.intensity = self.lights ? 3 : 0.12 }
-            if m.name == "feu" { m.emission.intensity = self.lights ? 2.2 : 0.35 }
+            let photo = m.lightingModel == .constant
+            if m.name == "phare" { m.emission.intensity = self.lights ? 3 : photo ? 0 : 0.12 }
+            if m.name == "feu" { m.emission.intensity = self.lights ? 2.2 : photo ? 0 : 0.35 }
         } }
         beam.light?.intensity = lights ? 2600 : 0
         SCNTransaction.commit()
