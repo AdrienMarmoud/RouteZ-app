@@ -191,7 +191,7 @@ struct Accueil: View {
 
     /// Une échéance porte parfois des kilomètres et une date : ne garder que ce qui est dépassé.
     private func passed(_ due: Due) -> String {
-        let late = due.text.components(separatedBy: " ou ").filter { $0.hasPrefix("dépassé") }
+        let late = due.text.replacingOccurrences(of: ", ", with: " ou ").components(separatedBy: " ou ").filter { $0.hasPrefix("dépassé") }
         return late.isEmpty ? due.text : late.joined(separator: " ou ")
     }
 
